@@ -11,4 +11,5 @@
 | [rfq.md](rfq.md) | Creating, approving and sending an RFQ, and quote versions |
 | [uploads.md](uploads.md) | File uploads, live status, comments and supplier privacy |
 | [deadlines.md](deadlines.md) | Closing, reminders, emails and moving the clock |
+| [documents.md](documents.md) | Reading workbooks, flags, retries and buyer corrections |
 | [audit.md](audit.md) | The audit log, reading it and checking it was not changed |

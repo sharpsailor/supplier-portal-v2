@@ -54,14 +54,16 @@ flowchart LR
 | An RFQ closes at its deadline, with an audit entry | `scheduler.ts` | `deadline.test.ts` |
 | A mail that cannot be sent is kept and retried | `mail.ts` | `deadline.test.ts` |
 | Only the manager reads the audit log | `app.ts` | `audit.test.ts` |
+| Workbook fields are checked and flagged | `docs-service/app/extract.py` | `test_samples.py` |
+| 3 attempts, none used while the service is down | `worker.ts` | `extraction.test.ts` |
+| A correction never replaces the value read | `extraction_routes.ts` | `extraction.test.ts` |
 | An edited or removed audit entry is detected | `audit.ts` `verify_chain` | `audit.test.ts` |
 
 ## Not built yet
 
 | Rule | Step |
 | --- | --- |
-| Processing uploaded workbooks, retries, admin retry | C2 |
-| Workbook checks and buyer corrections | C2 |
+| Buyer and supplier screens, 3D viewer | C3 |
 
 ## Assumptions to state in the design review
 

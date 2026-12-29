@@ -44,9 +44,8 @@ Each read reloads the user, the stream ends when the sign-in expires, and one us
 - One function, `own_records` in `api/src/access.ts`, filters quotes, files and comments.
 - Files have no public link, and the given file name never becomes part of the path.
 
-## Not yet (C2)
+## Processing
 
-The worker: reading the workbook, 3 attempts, admin retry, pausing while the document service is down.
-Until then every upload stays `received`.
+See [documents.md](documents.md) for the worker, retries and what is read.
 
 Code: `upload_service.ts`, `upload_routes.ts`, `comment_routes.ts`. Tests: `api/test/isolation.test.ts`.

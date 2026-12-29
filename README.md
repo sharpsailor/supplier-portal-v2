@@ -1,7 +1,10 @@
 # Supplier portal
 
 A portal where a vehicle maker's buyers and their suppliers run requests for quotation.
-Work in progress: the backend API is being built; the document service and web app are not there yet.
+Work in progress: the backend API and the Python document service are built; the web app is not there yet.
+
+One change from the plan: the API sends each workbook to the document service and receives the result,
+instead of the service reading a shared volume and calling back. The service then needs no sign-in of its own.
 
 ## Run
 
