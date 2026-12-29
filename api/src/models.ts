@@ -38,3 +38,24 @@ export const Part = model(
     model_file: { type: String, required: true },
   }),
 );
+
+// append only: the app has no code that updates or deletes an entry
+export const AuditLog = model(
+  "AuditLog",
+  new Schema(
+    {
+      seq: { type: Number, required: true, unique: true },
+      actor_id: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      action: { type: String, required: true },
+      entity: { type: String, required: true },
+      entity_id: { type: Schema.Types.ObjectId, required: true },
+      from: { type: String, required: true },
+      to: { type: String, required: true },
+      at: { type: Date, required: true },
+      // empty for the first entry
+      prev_hash: { type: String, default: "" },
+      hash: { type: String, required: true },
+    },
+    { collection: "audit_log", versionKey: false },
+  ),
+);

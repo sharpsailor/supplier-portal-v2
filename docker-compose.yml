@@ -3,6 +3,9 @@ services:
     image: mongo:7
     # a replica set is needed for transactions; one node is enough here
     command: ["--replSet", "rs0", "--bind_ip_all"]
+    # MongoDB needs many open files; the Docker default of 1024 can crash it
+    ulimits:
+      nofile: { soft: 64000, hard: 64000 }
     ports:
       # this machine only, for viewing data in Compass; 27018 avoids clashing with a local MongoDB
       - "127.0.0.1:27018:27017"
