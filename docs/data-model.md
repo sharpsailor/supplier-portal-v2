@@ -62,6 +62,7 @@ erDiagram
         string path
         string original_name
         ObjectId uploaded_by FK
+        date uploaded_at
     }
     comments {
         ObjectId _id
@@ -72,6 +73,7 @@ erDiagram
         array position "local to the part"
         string text
         ObjectId author_id FK
+        date created_at
     }
     jobs {
         ObjectId _id

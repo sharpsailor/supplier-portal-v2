@@ -41,18 +41,21 @@ flowchart LR
 | Only approved or active suppliers on a bid list | `rfq_routes.ts` `require_eligible` | `rfq.test.ts` |
 | RFQ steps happen in order | `rfq_routes.ts` `actions` | `rfq.test.ts` |
 | A changed bid list must be approved again | `rfq_routes.ts` `set_bid_list` | `rfq.test.ts` |
-| A supplier sees only sent RFQs they are invited to | `rfq_routes.ts` `visible_to` | `rfq.test.ts` |
-| A supplier sees only their company's quotes | `rfq_routes.ts` `list_quotes` | `rfq.test.ts` |
-| No quote after the deadline | `rfq_routes.ts` `submit_quote` | `rfq.test.ts` |
-| A blocked supplier cannot quote or revise | `rfq_routes.ts` `submit_quote` | `rfq.test.ts` |
+| A supplier sees only sent RFQs they are invited to | `access.ts` `visible_to` | `rfq.test.ts` |
+| A supplier sees only their company's quotes | `access.ts` `own_records` | `rfq.test.ts` |
+| No quote after the deadline | `access.ts` `require_can_submit` | `rfq.test.ts` |
+| A blocked supplier cannot quote or revise | `access.ts` `require_can_submit` | `rfq.test.ts` |
 | A revision is a new version | `models.ts` unique index | `rfq.test.ts` |
 | Change and audit entry are saved together | `audit.ts` in a transaction | `supplier_state.test.ts` |
+| A supplier sees only their company's files and comments | `access.ts` `own_records` | `isolation.test.ts` |
+| Uploads only while the RFQ is open and the company not blocked | `access.ts` `require_can_submit` | `isolation.test.ts` |
+| A saved upload is always queued | `upload_service.ts` | `isolation.test.ts` |
 
 ## Not built yet
 
 | Rule | Step |
 | --- | --- |
-| Files and comments isolated per supplier | 5 |
+| Processing uploaded workbooks, retries, admin retry | C2 |
 | Reminder, closing at the deadline, simulated clock | 6 |
 | Manager reads and verifies the audit log | 7 |
 | Workbook checks and buyer corrections | C2 |
@@ -63,3 +66,4 @@ flowchart LR
 - The manager may set approved to active by hand until awards are built.
 - A user of a blocked company can still sign in.
 - A rejected bid list returns to draft.
+- A blocked supplier can read but cannot upload, or comment on an open RFQ.
