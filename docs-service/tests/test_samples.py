@@ -1,3 +1,4 @@
+import time
 from io import BytesIO
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from openpyxl import Workbook
 
 from app.extract import extract
 from app.main import app
+from app.sandbox import limited
 
 SAMPLES = Path(__file__).parent.parent / "samples"
 
@@ -85,3 +87,19 @@ def test_long_text_is_cut_short():
 def test_oversized_workbooks_are_refused(content, message):
     with pytest.raises(ValueError, match=message):
         extract(content, "USD")
+
+
+def test_slow_work_is_killed():
+    with pytest.raises(ValueError, match="too long"):
+        limited(time.sleep, (60,), seconds=1)
+
+
+def test_work_that_needs_too_much_memory_is_refused():
+    with pytest.raises(ValueError, match="too much memory"):
+        limited(bytearray, (1024**3,))
+
+
+def test_a_sample_still_reads_through_the_sandbox():
+    res = TestClient(app).post("/extract?currency=USD", content=(SAMPLES / "clean.xlsx").read_bytes())
+    assert res.status_code == 200
+    assert res.json()["lines"][0]["total_unit_price"]["value"] == 100

@@ -57,7 +57,7 @@ Suppliers cannot see extracted values or corrections.
 ## Limits
 
 - At most 10 sheets, 100 rows, 1,000 rows and 50 columns read per sheet, 50 MB unpacked, text cut to 40 characters.
-- A slow file is not killed; the API gives up after 60 seconds and the container has a memory limit.
+- Each file is read in its own process, one at a time, killed after 30 seconds or above 400 MB. That file then fails with the reason.
 - Excel only. Scanned PDFs are design only.
 - Formulas are read from the values Excel saved; a file never calculated shows them as missing.
 - No AI model: fixed rules and fuzzy matching of column names.
