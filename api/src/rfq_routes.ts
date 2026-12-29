@@ -4,7 +4,7 @@ import { z } from "zod";
 import { eligible, find_rfq, own_records, require_can_submit, visible_to } from "./access";
 import { write_audit } from "./audit";
 import { now } from "./clock";
-import { queue_mail } from "./mail";
+import { queue_mail } from "./mail_service";
 import { HttpError } from "./http_error";
 import { object_id, parse } from "./input";
 import { Company, Part, Quote, Rfq, rfq_states } from "./models";

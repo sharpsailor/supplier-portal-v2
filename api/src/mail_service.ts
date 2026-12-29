@@ -1,12 +1,13 @@
 import type { ClientSession, Types } from "mongoose";
 import nodemailer from "nodemailer";
 import { eligible } from "./access";
-import { Company, Job, Quote, Rfq, User } from "./models";
+import { render, type MailKind, type Rendered } from "./mail_templates";
+import { Company, Job, Part, Quote, Rfq, User } from "./models";
 
-// Mail is queued as a job and sent later, so a mail server that is down never blocks or loses anything.
+// The mail service. Mail is queued as a job and sent later, so a mail server that is down never blocks or loses anything.
 
-type Mail = { kind: "approval_needed" | "rfq_sent" | "reminder"; rfq_id: Types.ObjectId; company_id?: Types.ObjectId };
-export type Send = (message: { to: string[]; subject: string; text: string }) => Promise<unknown>;
+type Mail = { kind: MailKind; rfq_id: Types.ObjectId; company_id?: Types.ObjectId };
+export type Send = (message: Rendered & { to: string[] }) => Promise<unknown>;
 
 const max_attempts = 10;
 
@@ -19,15 +20,17 @@ export async function queue_mail(key: string, mail: Mail, session?: ClientSessio
   );
 }
 
-/** Who gets it and what it says, decided at send time. Null means it no longer needs sending. */
+/** Who gets it, decided at send time. Null means it no longer needs sending. */
 async function compose(mail: Mail) {
   const rfq = await Rfq.findById(mail.rfq_id);
   if (!rfq) return null;
+  const part = await Part.findById(rfq.part_id);
+  const details = { number: rfq.number, part: `${part?.part_number} ${part?.name}`, currency: rfq.currency, deadline: rfq.deadline_at };
 
   if (mail.kind === "approval_needed") {
     if (rfq.status !== "awaiting_approval") return null;
     const managers = await User.find({ role: "manager" });
-    return { to: managers.map((u) => u.email), subject: `${rfq.number}: bid list needs your approval`, text: `Please approve or reject the bid list of ${rfq.number}.` };
+    return { to: managers.map((u) => u.email), ...render(mail.kind, details) };
   }
 
   // one mail per company: suppliers never see each other in an address line
@@ -36,10 +39,7 @@ async function compose(mail: Mail) {
   if (mail.kind === "reminder" && (await Quote.exists({ rfq_id: rfq._id, company_id: company._id }))) return null;
 
   const to = (await User.find({ company_id: company._id })).map((u) => u.email);
-  const deadline = rfq.deadline_at!.toISOString();
-  return mail.kind === "reminder"
-    ? { to, subject: `${rfq.number}: less than 24 hours left`, text: `We have no quote from you yet. Submissions close at ${deadline}.` }
-    : { to, subject: `${rfq.number}: request for quotation`, text: `You are invited to quote. Submissions close at ${deadline}.` };
+  return { to, ...render(mail.kind, details) };
 }
 
 const from = "portal@maker.example.com";

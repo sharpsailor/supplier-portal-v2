@@ -52,7 +52,7 @@ flowchart LR
 | A saved upload is always queued | `upload_service.ts` | `isolation.test.ts` |
 | Reminder 24 hours before, only to companies with no quote | `scheduler.ts` | `deadline.test.ts` |
 | An RFQ closes at its deadline, with an audit entry | `scheduler.ts` | `deadline.test.ts` |
-| A mail that cannot be sent is kept and retried | `mail.ts` | `deadline.test.ts` |
+| A mail that cannot be sent is kept and retried | `mail_service.ts` | `deadline.test.ts` |
 | Only the manager reads the audit log | `app.ts` | `audit.test.ts` |
 | Workbook fields are checked and flagged | `docs-service/app/extract.py` | `test_samples.py` |
 | 3 attempts, none used while the service is down | `worker.ts` | `extraction.test.ts` |

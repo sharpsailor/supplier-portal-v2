@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { load_clock } from "../src/clock";
-import { send_due_mail, type Send } from "../src/mail";
+import { send_due_mail, type Send } from "../src/mail_service";
 import { AuditLog, Company, Job, Part, Quote, Rfq } from "../src/models";
 import { seed } from "../src/seed";
 

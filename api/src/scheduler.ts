@@ -1,7 +1,7 @@
 import mongoose, { type Types } from "mongoose";
 import { write_audit } from "./audit";
 import { load_clock, now } from "./clock";
-import { queue_mail, send_due_mail } from "./mail";
+import { queue_mail, send_due_mail } from "./mail_service";
 import { Job, Quote, Rfq } from "./models";
 
 /** Queues reminders in the last 24 hours and closes RFQs past their deadline. Safe to run any number of times. */

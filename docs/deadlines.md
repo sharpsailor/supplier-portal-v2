@@ -23,6 +23,8 @@ flowchart TD
 | Request for quotation | Each invited company, one mail each | Buyer sends |
 | Less than 24 hours left | Invited companies with no quote | By the loop |
 
+The service is `mail_service.ts`; the designs are in `mail_templates.ts` (HTML with a plain-text copy, one colour per mail).
+
 Jobs are saved in the same transaction as the change. At send time the mail is dropped if it no longer applies (quoted already, blocked, closed). A mail can be sent twice if the API stops between sending and saving.
 
 In development all mail lands in Mailpit: http://127.0.0.1:8025
@@ -44,4 +46,4 @@ The route exists only when `CLOCK_CONTROLS=true`. Sign-in expiry and mail retrie
 - A quote is checked against the deadline on every request, not only by the loop.
 - If the clock jumps straight past a deadline, no reminder is sent.
 
-Code: `clock.ts`, `scheduler.ts`, `mail.ts`. Tests: `api/test/deadline.test.ts`.
+Code: `clock.ts`, `scheduler.ts`, `mail_service.ts`. Tests: `api/test/deadline.test.ts`.
