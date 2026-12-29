@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
-import { find_rfq, own_records, require_can_submit } from "./access";
+import { find_rfq, own_records, require_not_blocked } from "./access";
 import { now } from "./clock";
 import { HttpError } from "./http_error";
 import { object_id, parse } from "./input";
@@ -29,7 +29,8 @@ export const add_comment: RequestHandler = async (req, res) => {
 
   let thread = user.company_id;
   if (user.role === "supplier") {
-    if (rfq.status === "open") await require_can_submit(rfq, user);
+    // comments stay possible after the deadline, so only the company is checked
+    await require_not_blocked(user);
   } else {
     if (!rfq.invitations.some((i) => String(i.company_id) === company_id)) {
       throw new HttpError(400, "company_id: choose a supplier on this RFQ");

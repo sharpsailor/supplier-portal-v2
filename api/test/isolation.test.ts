@@ -104,6 +104,12 @@ describe("the people who should see it", () => {
 });
 
 describe("uploads", () => {
+  it("still lets an invited supplier comment after the RFQ closes", async () => {
+    await Rfq.updateOne({ _id: rfq }, { status: "closed" });
+    expect((await call("bolt", "post", `/rfqs/${rfq}/comments`).send(pin)).status).toBe(201);
+    await Rfq.updateOne({ _id: rfq }, { status: "open" });
+  });
+
   it("accepts only workbooks, and the file name never chooses the folder", async () => {
     expect((await upload("priya", rfq, "virus.exe")).status).toBe(400);
     expect((await upload("priya", rfq, "cost.xlsx", "not a zip")).status).toBe(400);
@@ -116,6 +122,9 @@ describe("uploads", () => {
     await call("manager", "patch", `/suppliers/${bolt_id}/status`).send({ status: "blocked" });
     expect((await upload("bolt", rfq)).status).toBe(403);
     expect((await call("bolt", "post", `/rfqs/${rfq}/comments`).send(pin)).status).toBe(403);
+    await Rfq.updateOne({ _id: rfq }, { status: "closed" });
+    expect((await call("bolt", "post", `/rfqs/${rfq}/comments`).send(pin)).status).toBe(403);
+    await Rfq.updateOne({ _id: rfq }, { status: "open" });
   });
 });
 

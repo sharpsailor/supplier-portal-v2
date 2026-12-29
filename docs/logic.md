@@ -66,4 +66,4 @@ flowchart LR
 - The manager may set approved to active by hand until awards are built.
 - A user of a blocked company can still sign in.
 - A rejected bid list returns to draft.
-- A blocked supplier can read but cannot upload, or comment on an open RFQ.
+- A blocked supplier can read but cannot quote, upload or comment.

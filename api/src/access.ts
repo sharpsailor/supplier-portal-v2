@@ -40,6 +40,11 @@ export async function require_can_submit(
   if (rfq.status !== "open" || !rfq.deadline_at || now() > rfq.deadline_at) {
     throw new HttpError(409, "Submissions are closed for this RFQ");
   }
+  return require_not_blocked(user, session);
+}
+
+/** A blocked company may read, but may not add anything, whatever state the RFQ is in. */
+export async function require_not_blocked(user: Viewer, session?: ClientSession) {
   const company = await Company.findById(user.company_id).session(session ?? null);
   if (!company || !eligible.includes(company.status)) {
     throw new HttpError(403, "Your company is blocked and cannot submit");
