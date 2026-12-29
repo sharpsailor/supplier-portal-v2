@@ -1,0 +1,10 @@
+/* Every style sheet the app loads, in order. Colours and fonts are set in theme.ts, not here. */
+@import "@fontsource-variable/figtree"; /* the font is shipped with the app, nothing is fetched from outside */
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "./portal.css"; /* generated from theme.ts */
+
+/* rules for the whole page go below */
+body {
+  font-family: var(--font-family-body);
+}

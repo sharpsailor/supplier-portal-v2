@@ -1,6 +1,10 @@
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
@@ -9,7 +13,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 import { api, type Role } from "./api";
-import { eligible, format_date, StatusBadge, SupplierPicker, use_data, type Rfq, type RfqStatus } from "./rfq";
+import { eligible, format_date, stages, StatusBadge, status_name, SupplierPicker, time_left, use_data, type Rfq, type RfqStatus } from "./rfq";
 
 // which button each role sees in each state; the API checks both again
 const actions: Partial<Record<`${Role}:${RfqStatus}`, { action: string; label: string; primary?: boolean }[]>> = {
@@ -50,15 +54,31 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
             <Heading level={1}>{rfq.number}</Heading>
             <StatusBadge status={rfq.status} />
           </HStack>
-          <Text>
-            {rfq.part.part_number} {rfq.part.name} · {rfq.currency} · Closes: {format_date(rfq.deadline_at)}
-          </Text>
-          <HStack gap={2}>
-            {actions[`${role}:${rfq.status}`]?.map((a) => (
-              <Button key={a.action} variant={a.primary ? "primary" : "secondary"} label={a.label} clickAction={() => call(`/${a.action}`, "POST")} />
-            ))}
-          </HStack>
+          <Grid columns={{ minWidth: 360, max: 2 }} gap={4} align="start">
+            <Card padding={5}>
+              <VStack gap={4}>
+                <Heading level={2}>Details</Heading>
+                <ProgressBar
+                  label={`Step ${stages.indexOf(rfq.status) + 1} of ${stages.length}: ${status_name(rfq.status)}`}
+                  value={stages.indexOf(rfq.status) + 1}
+                  max={stages.length}
+                />
+                <MetadataList>
+                  <MetadataListItem label="Part">{rfq.part.part_number} {rfq.part.name}</MetadataListItem>
+                  <MetadataListItem label="Currency">{rfq.currency}</MetadataListItem>
+                  <MetadataListItem label="Closes">{format_date(rfq.deadline_at)}</MetadataListItem>
+                  {time_left(rfq) && <MetadataListItem label="Time left">{time_left(rfq)}</MetadataListItem>}
+                </MetadataList>
+                <HStack gap={2}>
+                  {actions[`${role}:${rfq.status}`]?.map((a) => (
+                    <Button key={a.action} variant={a.primary ? "primary" : "secondary"} label={a.label} clickAction={() => call(`/${a.action}`, "POST")} />
+                  ))}
+                </HStack>
+              </VStack>
+            </Card>
 
+            <Card padding={5}>
+              <VStack gap={3}>
           <HStack hAlign="between" vAlign="center">
             <Heading level={2}>Invited suppliers</Heading>
             {can_edit && !picked && (
@@ -88,6 +108,9 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
               ]}
             />
           )}
+              </VStack>
+            </Card>
+          </Grid>
         </>
       )}
     </VStack>

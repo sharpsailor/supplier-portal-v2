@@ -1,5 +1,8 @@
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Grid } from "@astryxdesign/core/Grid";
+import { List, ListItem } from "@astryxdesign/core/List";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
@@ -32,9 +35,12 @@ export function NewRfq() {
   }
 
   return (
-    <VStack gap={4} maxWidth={560}>
+    <VStack gap={4}>
       <Link href="#/rfqs">Back to all RFQs</Link>
       <Heading level={1}>New RFQ</Heading>
+      <Grid columns={{ minWidth: 360, max: 2 }} gap={4} align="start">
+      <Card padding={5}>
+      <VStack gap={4}>
       <Selector
         label="Part"
         value={chosen_part}
@@ -43,7 +49,6 @@ export function NewRfq() {
       />
       <Selector label="Currency" value={currency} onChange={(value) => value && set_currency(value)} options={["USD", "EUR", "GBP", "INR"]} />
       <SupplierPicker value={company_ids} onChange={set_companies} />
-      <Text type="supporting" color="secondary">Suppliers get 21 days to respond, counted from when the RFQ is sent.</Text>
       {error && <Banner status="error" title={error} />}
       <HStack gap={2}>
         <Button
@@ -54,6 +59,16 @@ export function NewRfq() {
         />
         <Button label="Save as draft" isDisabled={!chosen_part} clickAction={() => create(false)} />
       </HStack>
+      </VStack>
+      </Card>
+      <Card padding={5}>
+        <List header={<Heading level={2}>What happens next</Heading>} hasDividers>
+          <ListItem label="1. The manager approves the bid list" description="They get an email. Rejecting returns it to draft." />
+          <ListItem label="2. You send the RFQ" description="Each invited company gets its own email." />
+          <ListItem label="3. Suppliers have 21 days" description="Counted from when the RFQ is sent, with a reminder on the last day." />
+        </List>
+      </Card>
+      </Grid>
     </VStack>
   );
 }

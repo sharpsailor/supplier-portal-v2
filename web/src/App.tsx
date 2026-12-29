@@ -4,10 +4,12 @@ import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Center } from "@astryxdesign/core/Center";
 import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
-import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
+import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { ClipboardList, FilePlus2, House, LogOut } from "lucide-react";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useEffect, useState } from "react";
 import { api, has_token, sign_out, type Role, type User } from "./api";
@@ -50,34 +52,50 @@ export function App() {
   if (loading) return <Center minHeight="100dvh"><Spinner size="lg" /></Center>;
   if (!user) return <Login on_sign_in={set_user} />;
 
+  const rfqs_open = user.role !== "supplier" && page !== "new";
   return (
     <AppShell
       contentPadding={6}
-      topNav={
-        <TopNav
-          heading={<TopNavHeading heading="Supplier Portal" headerEndContent={<Badge variant={badge[user.role]} label={title(user.role)} />} />}
-          endContent={
-            <>
-              <Text>{user.name}</Text>
+      height="fill"
+      variant="wash"
+      sideNav={
+        <SideNav
+          header={<SideNavHeading heading="Supplier Portal" subheading={`${title(user.role)} workspace`} />}
+          footer={
+            <VStack gap={2} padding={2}>
+              <HStack gap={2} vAlign="center">
+                <Badge variant={badge[user.role]} label={title(user.role)} />
+                <Text weight="semibold">{user.name}</Text>
+              </HStack>
               <Button
                 label="Sign out"
-                variant="ghost"
+                icon={<LogOut size={16} />}
                 onClick={() => {
                   sign_out();
                   location.hash = "";
                   set_user(null);
                 }}
               />
-            </>
+            </VStack>
           }
-        />
+        >
+          {/* only pages that exist; more arrive with each step */}
+          <SideNavSection title="Menu" isHeaderHidden>
+            {user.role === "supplier" ? (
+              <SideNavItem label="Home" icon={House} href="#/" isSelected />
+            ) : (
+              <SideNavItem label="Requests for quotation" icon={ClipboardList} href="#/rfqs" isSelected={rfqs_open} />
+            )}
+            {user.role === "buyer" && <SideNavItem label="New RFQ" icon={FilePlus2} href="#/rfqs/new" isSelected={page === "new"} />}
+          </SideNavSection>
+        </SideNav>
       }
     >
-      <VStack gap={4} maxWidth={960}>
+      <VStack gap={5} maxWidth={1200}>
         {user.role === "supplier" ? (
           <>
             <Heading level={1}>Welcome, {user.name}</Heading>
-            <Card padding={4}>
+            <Card padding={5}>
               <List header={<Heading level={2}>Coming next</Heading>} hasDividers>
                 {coming.map((item) => (
                   <ListItem key={item} label={item} />

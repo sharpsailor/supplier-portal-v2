@@ -32,6 +32,16 @@ export const StatusBadge = ({ status }: { status: RfqStatus }) => (
   <Badge variant={statuses[status][0]} label={statuses[status][1]} />
 );
 
+export const stages: RfqStatus[] = ["draft", "awaiting_approval", "approved", "open", "closed"];
+export const status_name = (status: RfqStatus) => statuses[status][1];
+
+/** "in 20 days", for an RFQ that is still open. */
+export function time_left(rfq: Rfq) {
+  if (rfq.status !== "open" || !rfq.deadline_at) return "";
+  const days = Math.floor((new Date(rfq.deadline_at).getTime() - Date.now()) / 86_400_000);
+  return days >= 1 ? `${days} day${days > 1 ? "s" : ""} left` : "Closes today";
+}
+
 export const eligible = (company: { status: Company["status"] }) =>
   company.status === "approved" || company.status === "active";
 

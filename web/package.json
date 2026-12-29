@@ -4,12 +4,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build"
+    "build": "tsc && vite build",
+    "theme": "npx -y @astryxdesign/cli@0.7.36 theme build src/theme/theme.ts"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.36",
     "@astryxdesign/theme-neutral": "^0.7.36",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@stylexjs/stylex": "^0.19.2",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
