@@ -1,5 +1,5 @@
-import express from "express";
 import mongoose from "mongoose";
+import { app } from "./app";
 import { Company, Part, User } from "./models";
 import { seed } from "./seed";
 
@@ -12,11 +12,6 @@ async function main() {
   await Promise.all([Company.init(), User.init(), Part.init()]);
   await seed(SEED_PASSWORD);
 
-  const app = express();
-  app.get("/health", (_req, res) => {
-    const ok = mongoose.connection.readyState === 1;
-    res.status(ok ? 200 : 503).json({ ok });
-  });
   app.listen(Number(PORT), () => console.log(`api listening on ${PORT}`));
 }
 

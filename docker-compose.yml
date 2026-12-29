@@ -22,6 +22,10 @@ services:
       SEED_PASSWORD: ${SEED_PASSWORD:-demo1234}
     ports:
       - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 3s
+      retries: 20
     depends_on:
       mongo:
         condition: service_healthy
