@@ -17,7 +17,7 @@ export type Rfq = {
   currency: string;
   status: RfqStatus;
   deadline_at?: string;
-  invitations: { company_id: string; name: string; status: Company["status"] }[];
+  invitations?: { company_id: string; name: string; status: Company["status"] }[]; // never sent to a supplier
 };
 
 const statuses = {

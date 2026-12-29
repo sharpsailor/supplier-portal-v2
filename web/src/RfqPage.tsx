@@ -58,11 +58,11 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
             <Card padding={5}>
               <VStack gap={4}>
                 <Heading level={2}>Details</Heading>
-                <ProgressBar
+                {role !== "supplier" && <ProgressBar
                   label={`Step ${stages.indexOf(rfq.status) + 1} of ${stages.length}: ${status_name(rfq.status)}`}
                   value={stages.indexOf(rfq.status) + 1}
                   max={stages.length}
-                />
+                />}
                 <MetadataList>
                   <MetadataListItem label="Part">{rfq.part.part_number} {rfq.part.name}</MetadataListItem>
                   <MetadataListItem label="Currency">{rfq.currency}</MetadataListItem>
@@ -77,12 +77,20 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
               </VStack>
             </Card>
 
+            {role === "supplier" ? (
+              <Card padding={5}>
+                <VStack gap={2}>
+                  <Heading level={2}>Your quote</Heading>
+                  <Banner status="info" title="Uploading a workbook and quoting arrive on this page in the next step." />
+                </VStack>
+              </Card>
+            ) : (
             <Card padding={5}>
               <VStack gap={3}>
           <HStack hAlign="between" vAlign="center">
             <Heading level={2}>Invited suppliers</Heading>
             {can_edit && !picked && (
-              <Button size="sm" label="Change list" onClick={() => set_picked(rfq.invitations.map((i) => i.company_id))} />
+              <Button size="sm" label="Change list" onClick={() => set_picked(rfq.invitations?.map((i) => i.company_id))} />
             )}
           </HStack>
           {picked ? (
@@ -96,7 +104,7 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
             </VStack>
           ) : (
             <Table
-              data={rfq.invitations}
+              data={rfq.invitations ?? []}
               idKey="company_id"
               columns={[
                 { key: "name", header: "Supplier" },
@@ -110,6 +118,7 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
           )}
               </VStack>
             </Card>
+            )}
           </Grid>
         </>
       )}

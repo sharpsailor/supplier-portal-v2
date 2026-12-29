@@ -22,7 +22,8 @@ The token is kept per tab, so a buyer and a supplier can be signed in side by si
 
 ## Layout and theme
 
-Side menu for the role, then the page on a tinted background with white cards. Always light.
+Dark top bar with the pages for the role, then centred content on a tinted background. Always light.
+Suppliers have the same list and RFQ pages, without the bid list or any other company.
 
 | File in `web/src/theme` | Holds |
 | --- | --- |
