@@ -5,7 +5,7 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { app } from "../src/app";
-import { AuditLog, Company, Job, Part, Quote, Rfq } from "../src/models";
+import { AuditLog, Company, Job, Part, Quote, Rfq, User } from "../src/models";
 import { seed } from "../src/seed";
 
 const url =
@@ -140,6 +140,10 @@ async function open_stream(who: string) {
   const reader = res.body!.getReader();
   let buffer = "";
   return {
+    status: res.status,
+    async ended(): Promise<boolean> {
+      for (;;) if ((await reader.read()).done) return true;
+    },
     type: res.headers.get("content-type"),
     async next(): Promise<any[]> {
       while (!buffer.includes("\n\n")) buffer += new TextDecoder().decode((await reader.read()).value);
@@ -174,6 +178,30 @@ describe("upload status", () => {
     } finally {
       acme.close();
       bolt.close();
+    }
+  });
+
+  it("limits how many streams one user can hold, and frees them on close", async () => {
+    const streams = [];
+    for (let i = 0; i < 5; i++) streams.push(await open_stream("ravi"));
+    const sixth = await open_stream("ravi");
+    expect(sixth.status).toBe(429);
+    sixth.close();
+    streams.forEach((stream) => stream.close());
+    await new Promise((done) => setTimeout(done, 200));
+    const again = await open_stream("ravi");
+    expect(again.status).toBe(200);
+    again.close();
+  });
+
+  it("ends the stream when the user no longer exists", async () => {
+    const stream = await open_stream("ravi");
+    try {
+      await stream.next();
+      await User.deleteOne({ email: "ravi@acme.example.com" });
+      expect(await stream.ended()).toBe(true);
+    } finally {
+      stream.close();
     }
   });
 });

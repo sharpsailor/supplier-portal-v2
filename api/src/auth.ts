@@ -32,15 +32,20 @@ export const login: RequestHandler = async (req, res) => {
 export const require_auth: RequestHandler = async (req, res, next) => {
   const token = req.headers.authorization?.replace(/^Bearer /, "");
   let user_id: string | undefined;
+  let expires_at = 0;
   try {
     const payload = jwt.verify(token ?? "", secret, { algorithms: ["HS256"] });
-    if (typeof payload !== "string") user_id = payload.sub;
+    if (typeof payload !== "string") {
+      user_id = payload.sub;
+      expires_at = (payload.exp ?? 0) * 1000;
+    }
   } catch {
     // invalid or expired: handled below
   }
   const user = user_id ? await User.findById(user_id) : null;
   if (!user) return void res.status(401).json({ error: "Please sign in" });
   res.locals.user = user;
+  res.locals.expires_at = expires_at; // for connections that stay open
   next();
 };
 

@@ -9,7 +9,7 @@ import { Job, StoredFile } from "./models";
 
 // Everything about an uploaded workbook: saving it, queuing its processing and reporting its status.
 
-type Viewer = { _id: Types.ObjectId; role: string; company_id?: Types.ObjectId };
+type Viewer = { _id: Types.ObjectId; role: string; company_id?: Types.ObjectId | null };
 
 const file_dir = () => resolve(process.env.FILE_DIR ?? "/data/files");
 const job_key = (file_id: unknown) => `extract:${file_id}`;
@@ -35,7 +35,7 @@ export async function save_upload(rfq_id: string, user: Viewer, name: string, bo
   const path = join(String(user.company_id), `${id}.xlsx`);
   await mkdir(join(file_dir(), String(user.company_id)), { recursive: true });
   await writeFile(join(file_dir(), path), body);
-  const record = { _id: id, company_id: user.company_id, rfq_id: rfq._id, path, original_name, uploaded_by: user._id, uploaded_at: now() };
+  const record = { _id: id, company_id: user.company_id!, rfq_id: rfq._id, path, original_name, uploaded_by: user._id, uploaded_at: now() };
   try {
     // file record, job and audit entry are saved together: a saved file is never left unqueued
     await mongoose.connection.transaction(async (session) => {
