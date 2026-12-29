@@ -1,7 +1,7 @@
 # Supplier portal
 
 A portal where a vehicle maker's buyers and their suppliers run requests for quotation.
-Work in progress: the backend API and the Python document service are built; the web app is not there yet.
+Work in progress: the backend API and the Python document service are built; the web app has sign-in, with its pages still to come.
 
 One change from the plan: the API sends each workbook to the document service and receives the result,
 instead of the service reading a shared volume and calling back. The service then needs no sign-in of its own.
@@ -12,6 +12,8 @@ instead of the service reading a shared volume and calling back. The service the
 docker compose up --build
 curl http://127.0.0.1:4000/health
 ```
+
+Then open the app at http://127.0.0.1:8080.
 
 With Make: `make dev` (or `make up` for the background), `make dev-down`, `make logs`, `make db-shell-dev`.
 Run `make` on its own to list every command.

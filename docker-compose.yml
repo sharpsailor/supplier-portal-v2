@@ -31,6 +31,8 @@ services:
       DOC_SERVICE_URL: http://docs:8000
       # lets the manager move the simulated clock forward, for testing deadlines
       CLOCK_CONTROLS: "true"
+      # the "Open the portal" button in mails
+      PORTAL_URL: http://127.0.0.1:8080
     volumes:
       - file_data:/data/files
     ports:
@@ -41,6 +43,17 @@ services:
       retries: 20
     depends_on:
       mongo:
+        condition: service_healthy
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:8080:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 3s
+      retries: 20
+    depends_on:
+      api:
         condition: service_healthy
   # reads workbooks; the API does not wait for it, so uploads work while it is down
   docs:

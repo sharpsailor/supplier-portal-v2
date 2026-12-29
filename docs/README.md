@@ -12,4 +12,5 @@
 | [uploads.md](uploads.md) | File uploads, live status, comments and supplier privacy |
 | [deadlines.md](deadlines.md) | Closing, reminders, emails and moving the clock |
 | [documents.md](documents.md) | Reading workbooks, flags, retries and buyer corrections |
+| [web-app.md](web-app.md) | The web app and sign-in |
 | [audit.md](audit.md) | The audit log, reading it and checking it was not changed |
