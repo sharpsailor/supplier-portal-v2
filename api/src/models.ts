@@ -88,3 +88,46 @@ const quote_schema = new Schema({
 });
 quote_schema.index({ rfq_id: 1, company_id: 1, version: 1 }, { unique: true });
 export const Quote = model("Quote", quote_schema);
+
+// the file itself is on disk; this record says who owns it
+export const StoredFile = model(
+  "File",
+  new Schema({
+    company_id: { type: Schema.Types.ObjectId, ref: "Company", required: true },
+    rfq_id: { type: Schema.Types.ObjectId, ref: "Rfq", required: true },
+    path: { type: String, required: true },
+    original_name: { type: String, required: true },
+    uploaded_by: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    uploaded_at: { type: Date, required: true },
+  }),
+);
+
+// company_id is whose thread it is, not who wrote it: the buyer writes into a supplier's thread
+export const Comment = model(
+  "Comment",
+  new Schema({
+    rfq_id: { type: Schema.Types.ObjectId, ref: "Rfq", required: true },
+    part_id: { type: Schema.Types.ObjectId, ref: "Part", required: true },
+    company_id: { type: Schema.Types.ObjectId, ref: "Company", required: true },
+    node_name: { type: String, required: true },
+    position: { type: [Number], required: true },
+    text: { type: String, required: true },
+    author_id: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    created_at: { type: Date, required: true },
+  }),
+);
+
+export const job_states = ["pending", "processing", "done", "failed"] as const;
+
+// work waiting to be done; the key stops the same work being queued twice
+export const Job = model(
+  "Job",
+  new Schema({
+    type: { type: String, required: true },
+    key: { type: String, required: true, unique: true },
+    payload: { type: Schema.Types.Mixed, required: true },
+    status: { type: String, enum: job_states, required: true },
+    attempts: { type: Number, default: 0 },
+    run_at: { type: Date, required: true },
+  }),
+);

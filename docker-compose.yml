@@ -23,6 +23,9 @@ services:
       MONGO_URL: mongodb://mongo:27017/supplier_portal?replicaSet=rs0
       # demo password for the seeded users, local use only
       SEED_PASSWORD: ${SEED_PASSWORD:-demo1234}
+      FILE_DIR: /data/files
+    volumes:
+      - file_data:/data/files
     ports:
       - "127.0.0.1:4000:4000"
     healthcheck:
@@ -35,3 +38,4 @@ services:
 
 volumes:
   mongo_data:
+  file_data:

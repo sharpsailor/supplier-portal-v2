@@ -1,8 +1,10 @@
 import express, { type ErrorRequestHandler } from "express";
 import mongoose from "mongoose";
 import { login, require_auth, require_role } from "./auth";
+import { add_comment, list_comments } from "./comment_routes";
 import { HttpError } from "./http_error";
 import { Company, Part } from "./models";
+import { download_file, list_files, stream_uploads, upload_file } from "./upload_routes";
 import { create_rfq, get_rfq, list_quotes, list_rfqs, rfq_action, set_bid_list, submit_quote } from "./rfq_routes";
 import { change_status } from "./supplier_routes";
 
@@ -47,6 +49,15 @@ app.post("/rfqs/:id/reject", require_auth, manager, rfq_action("reject"));
 app.post("/rfqs/:id/send", require_auth, buyer, rfq_action("send"));
 app.get("/rfqs/:id/quotes", require_auth, list_quotes);
 app.post("/rfqs/:id/quotes", require_auth, supplier, submit_quote);
+
+// sign-in and role are checked before the upload is read
+const workbook = express.raw({ type: "application/octet-stream", limit: "30mb" });
+app.post("/rfqs/:id/files", require_auth, supplier, workbook, upload_file);
+app.get("/rfqs/:id/files", require_auth, list_files);
+app.get("/rfqs/:id/files/events", require_auth, stream_uploads);
+app.get("/files/:id", require_auth, download_file);
+app.get("/rfqs/:id/comments", require_auth, list_comments);
+app.post("/rfqs/:id/comments", require_auth, require_role("buyer", "supplier"), add_comment);
 
 // must come after the routes
 const on_error: ErrorRequestHandler = (error, _req, res, next) => {
