@@ -23,7 +23,7 @@ flowchart TD
 | Request for quotation | Each invited company, one mail each | Buyer sends |
 | Less than 24 hours left | Invited companies with no quote | By the loop |
 
-The service is `mail_service.ts`; the designs are in `mail_templates.ts` (HTML with a plain-text copy, one colour per mail).
+The service is `mail_service.ts`; each design is an HTML file in `api/email_templates` with `{{placeholders}}`, filled by `mail_templates.ts`.
 
 Jobs are saved in the same transaction as the change. At send time the mail is dropped if it no longer applies (quoted already, blocked, closed). A mail can be sent twice if the API stops between sending and saving.
 

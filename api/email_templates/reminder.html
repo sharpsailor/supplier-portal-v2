@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;padding:32px 16px;">
+  <tr><td align="center">
+    <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+      <tr><td style="background:#d97706;height:4px;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr><td style="padding:32px 36px;">
+        <p style="font-size:11px;color:#64748b;letter-spacing:0.12em;text-transform:uppercase;margin:0 0 6px;">Supplier Portal &middot; Reminder</p>
+        <h1 style="font-size:22px;margin:0 0 8px;line-height:1.3;">Your quote is still missing</h1>
+        <p style="font-size:14px;color:#475569;line-height:1.6;margin:0 0 24px;">We have no quote from your company yet, and submissions close in less than 24 hours.</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:13px;margin-bottom:24px;">
+          <tr><td style="padding:6px 0;color:#64748b;width:100px;">RFQ</td><td style="padding:6px 0;font-weight:bold;">{{number}}</td></tr>
+          <tr><td style="padding:6px 0;color:#64748b;">Part</td><td style="padding:6px 0;">{{part}}</td></tr>
+          <tr><td style="padding:6px 0;color:#64748b;">Currency</td><td style="padding:6px 0;">{{currency}}</td></tr>
+        </table>
+        {{#if deadline}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:24px;">
+          <tr><td style="padding:14px 16px;">
+            <p style="font-size:11px;color:#64748b;letter-spacing:0.06em;text-transform:uppercase;margin:0 0 4px;">Submissions close</p>
+            <p style="font-size:20px;font-weight:bold;color:#d97706;margin:0;">{{deadline}}</p>
+          </td></tr>
+        </table>{{/if}}
+        <p style="font-size:14px;line-height:1.6;margin:0;"><strong>Next step:</strong> Sign in and submit your quote now. Late quotes cannot be accepted.</p>
+        {{#if portal_url}}<p style="margin:24px 0 0;"><a href="{{portal_url}}" style="display:inline-block;background:#d97706;color:#ffffff;padding:12px 22px;border-radius:6px;text-decoration:none;font-size:14px;font-weight:bold;">Open the portal</a></p>{{/if}}
+      </td></tr>
+      <tr><td style="padding:16px 36px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">This is an automated notification from the Supplier Portal. Please do not reply.</td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

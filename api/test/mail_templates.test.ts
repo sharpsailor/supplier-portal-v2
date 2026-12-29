@@ -13,7 +13,7 @@ describe("mail templates", () => {
   it("escapes values placed in the HTML", () => {
     const { html } = render("reminder", details);
     expect(html).not.toContain("<Gear>");
-    expect(html).toContain("&#60;Gear&#62; &#38; co");
+    expect(html).toContain("&lt;Gear&gt; &amp; co");
   });
   it("shows a button only when there is a portal address", () => {
     expect(render("rfq_sent", details, undefined).html).not.toContain("Open the portal");
