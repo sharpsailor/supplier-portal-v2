@@ -28,7 +28,7 @@ stateDiagram-v2
     failed --> pending : manager retries
 ```
 
-While the service is down nothing is claimed, so no attempts are used. The supplier sees `received` with `delayed: true`.
+While the service is down nothing is claimed, so no attempts are used. An attempt is given back only if the file never reached the service, so a file that crashes it fails after 3. The supplier sees `received` with `delayed: true`.
 
 ## How a field is read
 
@@ -56,6 +56,8 @@ Suppliers cannot see extracted values or corrections.
 
 ## Limits
 
+- At most 10 sheets, 100 rows, 1,000 rows and 50 columns read per sheet, 50 MB unpacked, text cut to 40 characters.
+- A slow file is not killed; the API gives up after 60 seconds and the container has a memory limit.
 - Excel only. Scanned PDFs are design only.
 - Formulas are read from the values Excel saved; a file never calculated shows them as missing.
 - No AI model: fixed rules and fuzzy matching of column names.

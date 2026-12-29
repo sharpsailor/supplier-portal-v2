@@ -5,10 +5,10 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
-import { Unreadable, type DocService } from "../src/doc_service";
+import { NotReached, Unreadable, type DocService } from "../src/doc_service";
 import { AuditLog, Company, Job, Part, Quote, Rfq } from "../src/models";
 import { seed } from "../src/seed";
-import { process_uploads } from "../src/worker";
+import { process_uploads, recover_interrupted } from "../src/worker";
 
 const url =
   process.env.TEST_MONGO_URL ?? "mongodb://127.0.0.1:27018/supplier_portal_test?directConnection=true";
@@ -75,6 +75,32 @@ describe("processing uploads", () => {
     expect(await supplier_sees()).toMatchObject({ status: "received", delayed: true });
     await process_uploads(working);
     expect((await job()).status).toBe("done");
+  });
+
+  it("counts the attempt when a file takes the service down, so it cannot retry for ever", async () => {
+    for (let i = 0; i < 3; i++) {
+      await due_now();
+      let alive = true;
+      await process_uploads({
+        healthy: async () => alive,
+        extract: async () => {
+          alive = false;
+          throw new Error("socket closed");
+        },
+      });
+    }
+    expect(await job()).toMatchObject({ status: "failed", attempts: 3 });
+  });
+
+  it("gives the attempt back only when the file never arrived", async () => {
+    await process_uploads(failing(new NotReached("ECONNREFUSED")));
+    expect(await job()).toMatchObject({ status: "pending", attempts: 0 });
+  });
+
+  it("does not requeue work that was cut off after its last attempt", async () => {
+    await Job.updateMany({}, { status: "processing", attempts: 3 });
+    await recover_interrupted();
+    expect((await job()).status).toBe("failed");
   });
 
   it("fails after three attempts, and the manager can retry", async () => {

@@ -1,6 +1,10 @@
+from io import BytesIO
 from pathlib import Path
 
+import pytest
+
 from fastapi.testclient import TestClient
+from openpyxl import Workbook
 
 from app.extract import extract
 from app.main import app
@@ -50,3 +54,34 @@ def test_a_broken_file_is_refused_with_a_reason():
     res = TestClient(app).post("/extract?currency=USD", content=b"PK not really a workbook")
     assert res.status_code == 422
     assert res.json()["detail"] == "The file could not be read as an Excel workbook"
+
+
+def workbook(*rows, sheets=1):
+    book = Workbook()
+    for row in rows:
+        book.active.append(row)
+    for _ in range(sheets - 1):
+        book.create_sheet()
+    out = BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+HEADER = ["Part Number", "Material", "Currency"]
+
+
+def test_long_text_is_cut_short():
+    line = extract(workbook(HEADER, ["P" * 5000, 1, "USD"]), "USD")["lines"][0]
+    assert len(line["part_number"]["value"]) == 43
+
+
+@pytest.mark.parametrize(
+    "content, message",
+    [
+        (workbook(HEADER, ["P", 1, "USD"], sheets=11), "more than 10 sheets"),
+        (workbook(HEADER, *[["P", 1, "USD"]] * 101), "more than 100 rows"),
+    ],
+)
+def test_oversized_workbooks_are_refused(content, message):
+    with pytest.raises(ValueError, match=message):
+        extract(content, "USD")

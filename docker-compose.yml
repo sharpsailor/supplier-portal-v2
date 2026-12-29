@@ -42,6 +42,9 @@ services:
   # reads workbooks; the API does not wait for it, so uploads work while it is down
   docs:
     build: ./docs-service
+    # a workbook that needs too much memory stops this container only, and it comes back
+    mem_limit: 512m
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 5s

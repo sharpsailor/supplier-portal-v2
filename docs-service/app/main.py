@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 
 from .extract import extract
 
@@ -18,6 +19,6 @@ async def read_workbook(request: Request, currency: str, part_number: str | None
     if len(content) > MAX_BYTES:
         raise HTTPException(413, "The file is over 30 MB")
     try:
-        return extract(content, currency, part_number)
+        return await run_in_threadpool(extract, content, currency, part_number)
     except ValueError as error:
         raise HTTPException(422, str(error))

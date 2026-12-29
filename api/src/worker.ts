@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import mongoose from "mongoose";
+import mongoose, { type QueryFilter } from "mongoose";
 import { write_audit } from "./audit";
-import { doc_service, Unreadable, type DocService } from "./doc_service";
+import { doc_service, NotReached, Unreadable, type DocService } from "./doc_service";
 import { Job, Part, Rfq, StoredFile } from "./models";
 
 // Sends waiting uploads to the document service.
@@ -46,11 +46,12 @@ export async function process_uploads(service: DocService = doc_service) {
       console.error(`${job.key} failed (attempt ${job.attempts}):`, (error as Error).message);
       if (error instanceof Unreadable) {
         job.set({ status: "failed", error: error.message });
-      } else if (!(await service.healthy())) {
-        // it went down mid-way: give the attempt back
+      } else if (error instanceof NotReached) {
+        // it went down before getting the file: give the attempt back
         service_up = false;
-        job.set({ status: "pending", attempts: job.attempts - 1 });
+        job.set({ status: "pending", attempts: job.attempts - 1, run_at: new Date(Date.now() + 5_000) });
       } else if (job.attempts >= max_attempts) {
+        // includes a file that crashes or stalls the service every time
         job.set({ status: "failed", error: "The file could not be processed" });
       } else {
         job.set({ status: "pending", run_at: new Date(Date.now() + job.attempts * 30_000) });
@@ -58,6 +59,13 @@ export async function process_uploads(service: DocService = doc_service) {
       await job.save();
     }
   }
+}
+
+/** Work cut off by a restart is picked up again, unless it has used up its attempts. */
+export async function recover_interrupted() {
+  const cut_off: QueryFilter<any> = { type: "extract_workbook", status: "processing" };
+  await Job.updateMany({ ...cut_off, attempts: { $gte: max_attempts } }, { status: "failed", error: "The file could not be processed" });
+  await Job.updateMany(cut_off, { status: "pending" });
 }
 
 export function start_worker(every_ms = 3000) {
@@ -69,6 +77,5 @@ export function start_worker(every_ms = 3000) {
     }
     setTimeout(round, every_ms);
   };
-  // work cut off by a restart is picked up again
-  Job.updateMany({ type: "extract_workbook", status: "processing" }, { status: "pending" }).then(round, round);
+  recover_interrupted().then(round, round);
 }

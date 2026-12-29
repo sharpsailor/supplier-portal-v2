@@ -25,7 +25,19 @@ SYNONYMS = {
 EXACT = {name.replace("_", " "): name for name in FIELDS}
 KNOWN = {alias: field for field, aliases in SYNONYMS.items() for alias in aliases}
 
-MAX_UNPACKED = 200 * 1024 * 1024
+MAX_UNPACKED = 50 * 1024 * 1024
+# the shared text table is held in memory whole
+MAX_SHARED_TEXT = 10 * 1024 * 1024
+MAX_SHEETS = 10
+MAX_ROWS, MAX_COLUMNS = 1000, 50
+# one RFQ has at most 40 parts
+MAX_LINES = 100
+MAX_TEXT = 40
+
+
+def clip(value):
+    text = str(value).strip()
+    return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + "..."
 
 
 def normalise(header):
@@ -53,10 +65,10 @@ def map_columns(row):
         if not found:
             continue
         field, confidence = found
-        column = {"index": index, "header": str(cell), "confidence": confidence, "rivals": []}
+        column = {"index": index, "header": clip(cell), "confidence": confidence, "rivals": []}
         if field in columns:
             keep, other = sorted([columns[field], column], key=lambda c: -c["confidence"])
-            keep["rivals"] = keep["rivals"] + [other["header"]]
+            keep["rivals"] = (keep["rivals"] + [other["header"]])[:3]
             columns[field] = keep
         else:
             columns[field] = column
@@ -101,7 +113,7 @@ def read_line(row, columns, rfq_currency, part_number):
                     reasons.append(problem)
                     confidence = 0.0 if value is None else min(confidence, 0.7)
             else:
-                value = str(raw).strip() if raw not in (None, "") else None
+                value = clip(raw) if raw not in (None, "") else None
                 if value is None:
                     reasons.append("missing")
                     confidence = 0.0
@@ -127,29 +139,43 @@ def read_line(row, columns, rfq_currency, part_number):
     return fields
 
 
-def read_sheets(content):
+def open_workbook(content):
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             # a small file can unpack into something huge
-            if sum(item.file_size for item in archive.infolist()) > MAX_UNPACKED:
+            items = archive.infolist()
+            shared = sum(i.file_size for i in items if i.filename.lower().endswith("sharedstrings.xml"))
+            if sum(i.file_size for i in items) > MAX_UNPACKED or shared > MAX_SHARED_TEXT:
                 raise ValueError("The workbook is too large when unpacked")
         book = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
-        return [list(sheet.iter_rows(max_row=1000, max_col=100, values_only=True)) for sheet in book.worksheets]
     except ValueError:
         raise
     except Exception as error:
         raise ValueError("The file could not be read as an Excel workbook") from error
+    if len(book.worksheets) > MAX_SHEETS:
+        raise ValueError(f"The workbook has more than {MAX_SHEETS} sheets")
+    return book
 
 
-def extract(content, rfq_currency, part_number=None):
-    """Returns one entry per part row, each field with a confidence and reasons for doubt."""
+def find_table(book):
+    """The header row with the most known columns. Only one sheet is held at a time."""
     best = None
-    for rows in read_sheets(content):
-        # the table may sit below a title, or on another sheet
+    for sheet in book.worksheets:
+        try:
+            rows = list(sheet.iter_rows(max_row=MAX_ROWS, max_col=MAX_COLUMNS, values_only=True))
+        except Exception as error:
+            raise ValueError("The file could not be read as an Excel workbook") from error
+        # the table may sit below a title
         for index, row in enumerate(rows[:30]):
             columns = map_columns(row)
             if len(columns) >= 3 and (not best or len(columns) > len(best[2])):
                 best = (rows, index, columns)
+    return best
+
+
+def extract(content, rfq_currency, part_number=None):
+    """Returns one entry per part row, each field with a confidence and reasons for doubt."""
+    best = find_table(open_workbook(content))
     if not best:
         raise ValueError("No cost breakdown table found")
 
@@ -160,6 +186,8 @@ def extract(content, rfq_currency, part_number=None):
             if lines:
                 break
             continue
+        if len(lines) == MAX_LINES:
+            raise ValueError(f"The table has more than {MAX_LINES} rows")
         lines.append(read_line(row, columns, rfq_currency, part_number))
     if not lines:
         raise ValueError("The table has no rows filled in")
