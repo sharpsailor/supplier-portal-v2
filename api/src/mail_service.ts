@@ -42,9 +42,16 @@ async function compose(mail: Mail) {
   return { to, ...render(mail.kind, details) };
 }
 
-const from = "portal@maker.example.com";
-const transport = () => nodemailer.createTransport(process.env.SMTP_URL ?? "smtp://mailpit:1025");
-const smtp_send: Send = (message) => transport().sendMail({ from, ...message });
+/** Sender and recipients. MAIL_REDIRECT_TO sends everything to one inbox, since the demo users do not exist. */
+export function addressed(message: Rendered & { to: string[] }) {
+  const from = process.env.MAIL_FROM || "portal@maker.example.com";
+  const redirect = process.env.MAIL_REDIRECT_TO;
+  if (!redirect) return { from, ...message };
+  return { from, ...message, to: [redirect], subject: `${message.subject} (for ${message.to.join(", ")})` };
+}
+
+const transport = () => nodemailer.createTransport(process.env.SMTP_URL || "smtp://mailpit:1025");
+const smtp_send: Send = (message) => transport().sendMail(addressed(message));
 
 /** Sends every mail that is due. A failure is retried later, a little further off each time. */
 export async function send_due_mail(send: Send = smtp_send) {

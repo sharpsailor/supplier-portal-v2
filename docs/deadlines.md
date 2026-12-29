@@ -29,6 +29,8 @@ Jobs are saved in the same transaction as the change. At send time the mail is d
 
 In development all mail lands in Mailpit: http://127.0.0.1:8025
 
+To send real mail, copy `.env.example` to `.env`, fill it in and run `make up`. Delete `.env` to go back to Mailpit.
+
 ## Testing a deadline without waiting
 
 The time is real time plus an offset kept in the database. Sign in as the manager, then:
