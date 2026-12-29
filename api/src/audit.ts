@@ -3,7 +3,7 @@ import type { ClientSession, Types } from "mongoose";
 import { AuditLog } from "./models";
 
 type Change = {
-  actor_id: Types.ObjectId;
+  actor_id: Types.ObjectId | null;
   action: string;
   entity: string;
   entity_id: Types.ObjectId;

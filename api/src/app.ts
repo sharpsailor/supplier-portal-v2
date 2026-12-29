@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler } from "express";
 import mongoose from "mongoose";
 import { login, require_auth, require_role } from "./auth";
+import { get_clock, move_clock } from "./clock_routes";
 import { add_comment, list_comments } from "./comment_routes";
 import { HttpError } from "./http_error";
 import { Company, Part } from "./models";
@@ -58,6 +59,10 @@ app.get("/rfqs/:id/files/events", require_auth, stream_uploads);
 app.get("/files/:id", require_auth, download_file);
 app.get("/rfqs/:id/comments", require_auth, list_comments);
 app.post("/rfqs/:id/comments", require_auth, require_role("buyer", "supplier"), add_comment);
+
+app.get("/clock", require_auth, get_clock);
+// a test tool, off unless asked for
+if (process.env.CLOCK_CONTROLS === "true") app.post("/clock/advance", require_auth, manager, move_clock);
 
 // must come after the routes
 const on_error: ErrorRequestHandler = (error, _req, res, next) => {

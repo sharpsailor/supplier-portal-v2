@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { app } from "./app";
-import { AuditLog, Comment, Company, Job, Part, Quote, Rfq, StoredFile, User } from "./models";
+import { load_clock } from "./clock";
+import { start_scheduler } from "./scheduler";
+import { AuditLog, Comment, Company, Job, Part, Quote, Rfq, Setting, StoredFile, User } from "./models";
 import { seed } from "./seed";
 
 async function main() {
@@ -9,8 +11,10 @@ async function main() {
 
   await mongoose.connect(MONGO_URL);
   // unique indexes must exist before seeding
-  await Promise.all([Company.init(), User.init(), Part.init(), AuditLog.init(), Rfq.init(), Quote.init(), StoredFile.init(), Comment.init(), Job.init()]);
+  await Promise.all([Company.init(), User.init(), Part.init(), AuditLog.init(), Rfq.init(), Quote.init(), StoredFile.init(), Comment.init(), Job.init(), Setting.init()]);
   await seed(SEED_PASSWORD);
+  await load_clock();
+  start_scheduler();
 
   app.listen(Number(PORT), () => console.log(`api listening on ${PORT}`));
 }

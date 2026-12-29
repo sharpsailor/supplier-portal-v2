@@ -45,7 +45,8 @@ export const AuditLog = model(
   new Schema(
     {
       seq: { type: Number, required: true, unique: true },
-      actor_id: { type: Schema.Types.ObjectId, ref: "User", required: true },
+      // empty when the system did it, such as closing at a deadline
+      actor_id: { type: Schema.Types.ObjectId, ref: "User", default: null },
       action: { type: String, required: true },
       entity: { type: String, required: true },
       entity_id: { type: Schema.Types.ObjectId, required: true },
@@ -62,9 +63,7 @@ export const AuditLog = model(
 
 export const rfq_states = ["draft", "awaiting_approval", "approved", "open", "closed"] as const;
 
-export const Rfq = model(
-  "Rfq",
-  new Schema({
+const rfq_schema = new Schema({
     number: { type: String, required: true, unique: true },
     part_id: { type: Schema.Types.ObjectId, ref: "Part", required: true },
     currency: { type: String, required: true },
@@ -74,8 +73,10 @@ export const Rfq = model(
     created_by: { type: Schema.Types.ObjectId, ref: "User", required: true },
     // the bid list
     invitations: [{ _id: false, company_id: { type: Schema.Types.ObjectId, ref: "Company", required: true } }],
-  }),
-);
+  });
+// the scheduler looks for open RFQs by deadline
+rfq_schema.index({ status: 1, deadline_at: 1 });
+export const Rfq = model("Rfq", rfq_schema);
 
 // one record per version: a revision adds, nothing is overwritten
 const quote_schema = new Schema({
@@ -131,3 +132,5 @@ export const Job = model(
     run_at: { type: Date, required: true },
   }),
 );
+
+export const Setting = model("Setting", new Schema({ key: { type: String, required: true, unique: true }, value: Number }));

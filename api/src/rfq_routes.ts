@@ -4,6 +4,7 @@ import { z } from "zod";
 import { eligible, find_rfq, own_records, require_can_submit, visible_to } from "./access";
 import { write_audit } from "./audit";
 import { now } from "./clock";
+import { queue_mail } from "./mail";
 import { HttpError } from "./http_error";
 import { object_id, parse } from "./input";
 import { Company, Part, Quote, Rfq, rfq_states } from "./models";
@@ -119,6 +120,15 @@ export const rfq_action =
       if (action === "send") rfq.deadline_at = new Date(now().getTime() + response_days * 24 * 3600 * 1000);
       await rfq.save({ session });
       await audit_rfq(session, user._id, rfq._id, `rfq_${action}`, from, to);
+      // queued with the change, so a mail exists exactly when the change does
+      if (action === "submit") {
+        await queue_mail(`approval:${rfq._id}:${Date.now()}`, { kind: "approval_needed", rfq_id: rfq._id }, session);
+      }
+      if (action === "send") {
+        for (const { company_id } of rfq.invitations) {
+          await queue_mail(`invite:${rfq._id}:${company_id}`, { kind: "rfq_sent", rfq_id: rfq._id, company_id }, session);
+        }
+      }
     });
     res.json(await view(await find_rfq(id, user), user.role));
   };
