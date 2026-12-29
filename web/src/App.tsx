@@ -1,6 +1,6 @@
 import { Center } from "@astryxdesign/core/Center";
 import { Spinner } from "@astryxdesign/core/Spinner";
-import { Boxes, LogOut } from "lucide-react";
+import { ClipboardList, FilePlus2, LogOut, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, has_token, sign_out, type User } from "./api";
 import { Login } from "./Login";
@@ -24,6 +24,8 @@ export function App() {
   const [user, set_user] = useState<User | null>(null);
   const [loading, set_loading] = useState(has_token);
   const [, , page] = use_hash().split("/"); // #/rfqs/<page>
+  // remembered, so the menu stays as it was left
+  const [folded, set_folded] = useState(() => localStorage.getItem("menu_folded") === "true");
 
   useEffect(() => {
     if (!has_token()) return;
@@ -38,41 +40,50 @@ export function App() {
 
   // only pages that exist; more arrive with each step
   const links = [
-    { href: "#/rfqs", label: user.role === "supplier" ? "My invitations" : "Requests for quotation", on: page !== "new" },
-    ...(user.role === "buyer" ? [{ href: "#/rfqs/new", label: "New RFQ", on: page === "new" }] : []),
+    { href: "#/rfqs", label: user.role === "supplier" ? "My invitations" : "Requests for quotation", icon: ClipboardList, on: page !== "new" },
+    ...(user.role === "buyer" ? [{ href: "#/rfqs/new", label: "New RFQ", icon: FilePlus2, on: page === "new" }] : []),
   ];
 
+  function fold() {
+    localStorage.setItem("menu_folded", String(!folded));
+    set_folded(!folded);
+  }
+
   return (
-    <>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <a className="brand" href="#/rfqs">
-            <span className="brand-mark"><Boxes size={18} /></span>
-            Supplier Portal
-          </a>
-          <nav aria-label="Main">
-            {links.map((link) => (
-              <a key={link.href} href={link.href} aria-current={link.on ? "page" : undefined}>
-                {link.label}
-              </a>
-            ))}
-          </nav>
+    <div className={folded ? "shell folded" : "shell"}>
+      <aside className="side">
+        <div className="side-user">
+          <span className="avatar" aria-hidden="true">{user.name.slice(0, 2).toUpperCase()}</span>
           <span className="who">
             <strong>{user.name}</strong>
             <span>{user.role}</span>
           </span>
-          <button
-            className="sign-out"
-            onClick={() => {
-              sign_out();
-              location.hash = "";
-              set_user(null);
-            }}
-          >
-            <LogOut size={15} /> Sign out
+          <button className="fold" onClick={fold} aria-label={folded ? "Open the menu" : "Fold the menu"} aria-expanded={!folded}>
+            <Menu size={18} />
           </button>
         </div>
-      </header>
+        <nav aria-label="Main">
+          <p className="side-title">Supplier Portal</p>
+          {links.map(({ href, label, icon: Icon, on }) => (
+            <a key={href} href={href} className="side-item" title={label} aria-current={on ? "page" : undefined}>
+              <Icon size={20} />
+              <span>{label}</span>
+            </a>
+          ))}
+        </nav>
+        <button
+          className="side-item sign-out"
+          title="Sign out"
+          onClick={() => {
+            sign_out();
+            location.hash = "";
+            set_user(null);
+          }}
+        >
+          <LogOut size={20} />
+          <span>Sign out</span>
+        </button>
+      </aside>
       <main className="page">
         {page === "new" && user.role === "buyer" ? (
           <NewRfq />
@@ -82,6 +93,6 @@ export function App() {
           <RfqList role={user.role} />
         )}
       </main>
-    </>
+    </div>
   );
 }
