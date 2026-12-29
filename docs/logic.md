@@ -53,13 +53,14 @@ flowchart LR
 | Reminder 24 hours before, only to companies with no quote | `scheduler.ts` | `deadline.test.ts` |
 | An RFQ closes at its deadline, with an audit entry | `scheduler.ts` | `deadline.test.ts` |
 | A mail that cannot be sent is kept and retried | `mail.ts` | `deadline.test.ts` |
+| Only the manager reads the audit log | `app.ts` | `audit.test.ts` |
+| An edited or removed audit entry is detected | `audit.ts` `verify_chain` | `audit.test.ts` |
 
 ## Not built yet
 
 | Rule | Step |
 | --- | --- |
 | Processing uploaded workbooks, retries, admin retry | C2 |
-| Manager reads and verifies the audit log | 7 |
 | Workbook checks and buyer corrections | C2 |
 
 ## Assumptions to state in the design review
