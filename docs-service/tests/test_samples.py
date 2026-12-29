@@ -1,0 +1,52 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app.extract import extract
+from app.main import app
+
+SAMPLES = Path(__file__).parent.parent / "samples"
+
+
+def read(name):
+    return extract((SAMPLES / f"{name}.xlsx").read_bytes(), "USD", "PART-001")["lines"]
+
+
+def flags(lines):
+    """{(row, field): reasons} for every flagged field."""
+    return {(row, name): f["reasons"] for row, line in enumerate(lines) for name, f in line.items() if f["reasons"]}
+
+
+def test_clean_sample_has_no_flags():
+    lines = read("clean")
+    assert flags(lines) == {}
+    assert lines[0]["total_unit_price"]["value"] == 100
+    assert lines[0]["material"]["confidence"] == 1.0
+
+
+def test_renamed_and_reordered_columns_are_mapped():
+    lines = read("reordered")
+    assert flags(lines) == {}
+    values = {name: field["value"] for name, field in lines[0].items()}
+    assert values == {
+        "part_number": "PART-001", "material": 40, "process": 25, "overhead": 10, "tooling": 5,
+        "logistics": 8, "margin": 12, "total_unit_price": 100, "currency": "USD",
+    }
+    assert lines[0]["material"]["confidence"] < 1.0
+
+
+def test_messy_sample_flags_exactly_what_is_wrong():
+    assert flags(read("messy")) == {
+        (0, "total_unit_price"): ["does not match its parts, which add up to 100.0"],
+        (0, "currency"): ["differs from the RFQ currency USD"],
+        (1, "part_number"): ["not the part on this RFQ (PART-001)"],
+        (1, "material"): ["missing"],
+        (1, "tooling"): ["not a readable number: 'TBD'"],
+        (1, "total_unit_price"): ["cannot be checked: a cost is missing"],
+    }
+
+
+def test_a_broken_file_is_refused_with_a_reason():
+    res = TestClient(app).post("/extract?currency=USD", content=b"PK not really a workbook")
+    assert res.status_code == 422
+    assert res.json()["detail"] == "The file could not be read as an Excel workbook"
