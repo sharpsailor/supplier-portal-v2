@@ -1,15 +1,16 @@
 import type { RequestHandler } from "express";
-import mongoose, { type ClientSession, isValidObjectId, type QueryFilter, Types } from "mongoose";
+import mongoose, { type ClientSession, Types } from "mongoose";
 import { z } from "zod";
+import { eligible, find_rfq, own_records, require_can_submit, visible_to } from "./access";
 import { write_audit } from "./audit";
 import { now } from "./clock";
 import { HttpError } from "./http_error";
+import { object_id, parse } from "./input";
 import { Company, Part, Quote, Rfq, rfq_states } from "./models";
 
 type RfqState = (typeof rfq_states)[number];
 
 const response_days = 21;
-const eligible = ["approved", "active"];
 
 // each button: which state it needs and which it leads to. Who may press it is set on the route.
 const actions = {
@@ -19,18 +20,10 @@ const actions = {
   send: { from: "approved", to: "open" },
 } satisfies Record<string, { from: RfqState; to: RfqState }>;
 
-const object_id = z.string().refine((value) => isValidObjectId(value), "not a valid id");
 const bid_list = z.array(object_id).transform((ids) => [...new Set(ids)]);
 const create_body = z.object({ part_id: object_id, currency: z.string().regex(/^[A-Z]{3}$/), company_ids: bid_list });
 const bid_list_body = z.object({ company_ids: bid_list });
 const quote_body = z.object({ total_unit_price: z.number().positive() });
-
-function parse<T>(schema: z.ZodType<T>, body: unknown): T {
-  const result = schema.safeParse(body);
-  if (result.success) return result.data;
-  const issue = result.error.issues[0];
-  throw new HttpError(400, `${issue.path.join(".") || "body"}: ${issue.message}`);
-}
 
 /** The bid list rule: only approved or active companies. */
 async function require_eligible(company_ids: (string | Types.ObjectId)[], session: ClientSession) {
@@ -41,22 +34,6 @@ async function require_eligible(company_ids: (string | Types.ObjectId)[], sessio
     const names = refused.map((company) => `${company.name} is ${company.status}`).join(", ");
     throw new HttpError(409, `Only approved or active suppliers can be on a bid list: ${names}`);
   }
-}
-
-/** Which RFQs a user may see at all: a supplier only those sent to their company. */
-function visible_to(user: { role: string; company_id?: unknown }): QueryFilter<any> {
-  if (user.role !== "supplier") return {};
-  return { "invitations.company_id": user.company_id, status: { $in: ["open", "closed"] } };
-}
-
-/**
- * The only way to find one RFQ. A supplier gets it only if their company is invited
- * and it has been sent; otherwise it looks the same as one that does not exist.
- */
-async function find_rfq(id: string, user: { role: string; company_id?: unknown }, session?: ClientSession) {
-  const rfq = isValidObjectId(id) ? await Rfq.findOne({ _id: id, ...visible_to(user) }).session(session ?? null) : null;
-  if (!rfq) throw new HttpError(404, "RFQ not found");
-  return rfq;
 }
 
 /** What one user may see of an RFQ. A supplier never sees the bid list. */
@@ -152,14 +129,7 @@ export const submit_quote: RequestHandler = async (req, res) => {
   let version = 0;
   await mongoose.connection.transaction(async (session) => {
     const rfq = await find_rfq(String(req.params.id), user, session);
-    // checked here too, not left to the background job
-    if (rfq.status !== "open" || !rfq.deadline_at || now() > rfq.deadline_at) {
-      throw new HttpError(409, "Submissions are closed for this RFQ");
-    }
-    const company = await Company.findById(user.company_id).session(session);
-    if (!company || !eligible.includes(company.status)) {
-      throw new HttpError(403, "Your company is blocked and cannot submit quotes");
-    }
+    const company = await require_can_submit(rfq, user, session);
     const last = await Quote.findOne({ rfq_id: rfq._id, company_id: company._id }).sort({ version: -1 }).session(session);
     version = (last?.version ?? 0) + 1;
     const [quote] = await Quote.create(
@@ -181,6 +151,5 @@ export const submit_quote: RequestHandler = async (req, res) => {
 export const list_quotes: RequestHandler = async (req, res) => {
   const user = res.locals.user;
   const rfq = await find_rfq(String(req.params.id), user);
-  const own = user.role === "supplier" ? { company_id: user.company_id } : {};
-  res.json(await Quote.find({ rfq_id: rfq._id, ...own }).sort({ company_id: 1, version: 1 }));
+  res.json(await Quote.find({ rfq_id: rfq._id, ...own_records(user) }).sort({ company_id: 1, version: 1 }));
 };
