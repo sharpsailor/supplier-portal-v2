@@ -20,4 +20,15 @@ sequenceDiagram
 The role decides which screens are shown; the API still checks it on every call.
 The token is kept per tab, so a buyer and a supplier can be signed in side by side.
 
-Built so far: sign-in and the frame for each role. Code: `web/src`.
+## RFQ screens
+
+| Page | Address | Buyer | Manager |
+| --- | --- | --- | --- |
+| List | `#/rfqs` | New RFQ, send an approved one | Waiting ones first |
+| New | `#/rfqs/new` | Part, currency, suppliers | No |
+| One RFQ | `#/rfqs/<id>` | Submit, send, change the bid list | Approve, reject |
+
+Pages refresh every 5 seconds, so another person's step appears without a reload.
+Candidate and blocked suppliers are shown but cannot be ticked; the API refuses them too.
+
+Built so far: sign-in and the RFQ screens. Code: `web/src`.

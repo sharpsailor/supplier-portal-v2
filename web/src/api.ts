@@ -27,6 +27,11 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     throw new ApiError(0, "The server cannot be reached");
   });
   const data = await res.json().catch(() => ({}));
+  // an expired sign-in goes back to the sign-in page
+  if (res.status === 401 && token) {
+    sign_out();
+    location.reload();
+  }
   if (!res.ok) throw new ApiError(res.status, data.error ?? "Something went wrong");
   return data as T;
 }

@@ -1,7 +1,7 @@
 # Supplier portal
 
 A portal where a vehicle maker's buyers and their suppliers run requests for quotation.
-Work in progress: the backend API and the Python document service are built; the web app has sign-in, with its pages still to come.
+Work in progress: the backend API and the Python document service are built; the web app has sign-in and the RFQ screens for buyer and manager.
 
 One change from the plan: the API sends each workbook to the document service and receives the result,
 instead of the service reading a shared volume and calling back. The service then needs no sign-in of its own.
@@ -14,6 +14,21 @@ curl http://127.0.0.1:4000/health
 ```
 
 Then open the app at http://127.0.0.1:8080.
+
+## Sending an RFQ: 6 clicks
+
+From the RFQ list to a sent RFQ, with the first part and USD already chosen:
+
+| Click | Who | Button |
+| --- | --- | --- |
+| 1 | Buyer | New RFQ |
+| 2 | Buyer | Select all eligible |
+| 3 | Buyer | Create and submit for approval |
+| 4 | Manager | The RFQ number (waiting ones are listed first) |
+| 5 | Manager | Approve |
+| 6 | Buyer | Send (on the list row) |
+
+Signing in is not counted. Inviting only some suppliers takes one click for each instead of click 2.
 
 With Make: `make dev` (or `make up` for the background), `make dev-down`, `make logs`, `make db-shell-dev`.
 Run `make` on its own to list every command.
