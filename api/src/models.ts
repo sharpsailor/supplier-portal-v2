@@ -59,3 +59,32 @@ export const AuditLog = model(
     { collection: "audit_log", versionKey: false },
   ),
 );
+
+export const rfq_states = ["draft", "awaiting_approval", "approved", "open", "closed"] as const;
+
+export const Rfq = model(
+  "Rfq",
+  new Schema({
+    number: { type: String, required: true, unique: true },
+    part_id: { type: Schema.Types.ObjectId, ref: "Part", required: true },
+    currency: { type: String, required: true },
+    status: { type: String, enum: rfq_states, required: true },
+    // set when the RFQ is sent
+    deadline_at: Date,
+    created_by: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    // the bid list
+    invitations: [{ _id: false, company_id: { type: Schema.Types.ObjectId, ref: "Company", required: true } }],
+  }),
+);
+
+// one record per version: a revision adds, nothing is overwritten
+const quote_schema = new Schema({
+  rfq_id: { type: Schema.Types.ObjectId, ref: "Rfq", required: true },
+  company_id: { type: Schema.Types.ObjectId, ref: "Company", required: true },
+  version: { type: Number, required: true },
+  lines: [{ _id: false, part_id: { type: Schema.Types.ObjectId, ref: "Part" }, total_unit_price: Number }],
+  submitted_by: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  submitted_at: { type: Date, required: true },
+});
+quote_schema.index({ rfq_id: 1, company_id: 1, version: 1 }, { unique: true });
+export const Quote = model("Quote", quote_schema);

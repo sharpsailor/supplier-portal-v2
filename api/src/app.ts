@@ -1,7 +1,9 @@
-import express from "express";
+import express, { type ErrorRequestHandler } from "express";
 import mongoose from "mongoose";
 import { login, require_auth, require_role } from "./auth";
-import { Company } from "./models";
+import { HttpError } from "./http_error";
+import { Company, Part } from "./models";
+import { create_rfq, get_rfq, list_quotes, list_rfqs, rfq_action, set_bid_list, submit_quote } from "./rfq_routes";
 import { change_status } from "./supplier_routes";
 
 // the routes live here, apart from startup, so tests can use the app directly
@@ -25,3 +27,30 @@ app.get("/suppliers", require_auth, require_role("buyer", "manager"), async (_re
 });
 
 app.patch("/suppliers/:id/status", require_auth, require_role("manager"), change_status);
+
+const buyer = require_role("buyer");
+const manager = require_role("manager");
+const supplier = require_role("supplier");
+const staff = require_role("buyer", "manager");
+
+app.get("/parts", require_auth, staff, async (_req, res) => {
+  res.json(await Part.find({}, { part_number: 1, name: 1 }));
+});
+
+app.get("/rfqs", require_auth, list_rfqs);
+app.post("/rfqs", require_auth, buyer, create_rfq);
+app.get("/rfqs/:id", require_auth, get_rfq);
+app.put("/rfqs/:id/bid-list", require_auth, buyer, set_bid_list);
+app.post("/rfqs/:id/submit", require_auth, buyer, rfq_action("submit"));
+app.post("/rfqs/:id/approve", require_auth, manager, rfq_action("approve"));
+app.post("/rfqs/:id/reject", require_auth, manager, rfq_action("reject"));
+app.post("/rfqs/:id/send", require_auth, buyer, rfq_action("send"));
+app.get("/rfqs/:id/quotes", require_auth, list_quotes);
+app.post("/rfqs/:id/quotes", require_auth, supplier, submit_quote);
+
+// must come after the routes
+const on_error: ErrorRequestHandler = (error, _req, res, next) => {
+  if (error instanceof HttpError) return void res.status(error.status).json({ error: error.message });
+  next(error);
+};
+app.use(on_error);

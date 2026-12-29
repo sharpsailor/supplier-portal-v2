@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { app } from "./app";
-import { AuditLog, Company, Part, User } from "./models";
+import { AuditLog, Company, Part, Quote, Rfq, User } from "./models";
 import { seed } from "./seed";
 
 async function main() {
@@ -9,7 +9,7 @@ async function main() {
 
   await mongoose.connect(MONGO_URL);
   // unique indexes must exist before seeding
-  await Promise.all([Company.init(), User.init(), Part.init(), AuditLog.init()]);
+  await Promise.all([Company.init(), User.init(), Part.init(), AuditLog.init(), Rfq.init(), Quote.init()]);
   await seed(SEED_PASSWORD);
 
   app.listen(Number(PORT), () => console.log(`api listening on ${PORT}`));
