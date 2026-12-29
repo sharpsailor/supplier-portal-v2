@@ -100,6 +100,8 @@ export const StoredFile = model(
     original_name: { type: String, required: true },
     uploaded_by: { type: Schema.Types.ObjectId, ref: "User", required: true },
     uploaded_at: { type: Date, required: true },
+    // rows read from the workbook: each field has value, confidence, reasons and, later, a correction
+    lines: { type: Schema.Types.Mixed },
   }),
 );
 
@@ -129,6 +131,8 @@ export const Job = model(
     payload: { type: Schema.Types.Mixed, required: true },
     status: { type: String, enum: job_states, required: true },
     attempts: { type: Number, default: 0 },
+    // why a job failed, in words a user can read
+    error: String,
     run_at: { type: Date, required: true },
   }),
 );

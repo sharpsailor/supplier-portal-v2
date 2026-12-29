@@ -47,6 +47,8 @@ db-shell-dev:
 test:
 	@$(DC) up -d --wait mongo
 	@cd api && npm ci && npm run build && npm test
+	@docker build -q --target test -t supplier-portal-docs-test docs-service
+	@docker run --rm supplier-portal-docs-test
 
 # Removes only this project's containers and volumes
 clean:

@@ -6,6 +6,7 @@ import { write_audit } from "./audit";
 import { now } from "./clock";
 import { HttpError } from "./http_error";
 import { Job, StoredFile } from "./models";
+import { document_service_is_up } from "./worker";
 
 // Everything about an uploaded workbook: saving it, queuing its processing and reporting its status.
 
@@ -15,10 +16,15 @@ const file_dir = () => resolve(process.env.FILE_DIR ?? "/data/files");
 const job_key = (file_id: unknown) => `extract:${file_id}`;
 
 /** What the screen shows: a waiting job reads as "received". */
-function upload_view(file: any, job_status?: string) {
+function upload_view(file: any, job?: { status: string; error?: string | null }) {
   const { _id, company_id, original_name, uploaded_by, uploaded_at } = file;
-  const status = !job_status || job_status === "pending" ? "received" : job_status;
-  return { _id, company_id, original_name, uploaded_by, uploaded_at, status };
+  const status = !job || job.status === "pending" ? "received" : job.status;
+  return {
+    _id, company_id, original_name, uploaded_by, uploaded_at, status,
+    // the file is safe; only its processing is waiting
+    ...(status === "received" && !document_service_is_up() && { delayed: true }),
+    ...(status === "failed" && { error: job?.error }),
+  };
 }
 
 export async function save_upload(rfq_id: string, user: Viewer, name: string, body: unknown) {
@@ -58,8 +64,8 @@ export async function list_uploads(rfq_id: string, user: Viewer) {
   const rfq = await find_rfq(rfq_id, user);
   const files = await StoredFile.find({ rfq_id: rfq._id, ...own_records(user) }).sort({ uploaded_at: 1 });
   const jobs = await Job.find({ key: { $in: files.map((file) => job_key(file._id)) } });
-  const status = new Map(jobs.map((job) => [job.key, job.status]));
-  return files.map((file) => upload_view(file, status.get(job_key(file._id))));
+  const by_key = new Map(jobs.map((job) => [job.key, job]));
+  return files.map((file) => upload_view(file, by_key.get(job_key(file._id))));
 }
 
 /** Where a file is on disk, only for someone allowed to read it. */

@@ -25,6 +25,7 @@ services:
       SEED_PASSWORD: ${SEED_PASSWORD:-demo1234}
       FILE_DIR: /data/files
       SMTP_URL: smtp://mailpit:1025
+      DOC_SERVICE_URL: http://docs:8000
       # lets the manager move the simulated clock forward, for testing deadlines
       CLOCK_CONTROLS: "true"
     volumes:
@@ -38,6 +39,13 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+  # reads workbooks; the API does not wait for it, so uploads work while it is down
+  docs:
+    build: ./docs-service
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 10
   # catches every mail and shows it at http://127.0.0.1:8025; nothing leaves this machine
   mailpit:
     image: axllent/mailpit:latest

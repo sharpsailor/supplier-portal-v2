@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { login, require_auth, require_role } from "./auth";
 import { list_audit, verify_audit } from "./audit_routes";
 import { get_clock, move_clock } from "./clock_routes";
+import { correct_field, get_extraction, list_failed_jobs, retry_job } from "./extraction_routes";
 import { add_comment, list_comments } from "./comment_routes";
 import { HttpError } from "./http_error";
 import { Company, Part } from "./models";
@@ -64,6 +65,11 @@ app.post("/rfqs/:id/comments", require_auth, require_role("buyer", "supplier"), 
 // read only: there is no route that edits or deletes an entry
 app.get("/audit", require_auth, manager, list_audit);
 app.get("/audit/verify", require_auth, manager, verify_audit);
+
+app.get("/files/:id/extraction", require_auth, staff, get_extraction);
+app.put("/files/:id/corrections", require_auth, buyer, correct_field);
+app.get("/jobs/failed", require_auth, manager, list_failed_jobs);
+app.post("/jobs/:id/retry", require_auth, manager, retry_job);
 
 app.get("/clock", require_auth, get_clock);
 // a test tool, off unless asked for
