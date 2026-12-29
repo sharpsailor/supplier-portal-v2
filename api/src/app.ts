@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler } from "express";
 import mongoose from "mongoose";
 import { login, require_auth, require_role } from "./auth";
+import { list_audit, verify_audit } from "./audit_routes";
 import { get_clock, move_clock } from "./clock_routes";
 import { add_comment, list_comments } from "./comment_routes";
 import { HttpError } from "./http_error";
@@ -59,6 +60,10 @@ app.get("/rfqs/:id/files/events", require_auth, stream_uploads);
 app.get("/files/:id", require_auth, download_file);
 app.get("/rfqs/:id/comments", require_auth, list_comments);
 app.post("/rfqs/:id/comments", require_auth, require_role("buyer", "supplier"), add_comment);
+
+// read only: there is no route that edits or deletes an entry
+app.get("/audit", require_auth, manager, list_audit);
+app.get("/audit/verify", require_auth, manager, verify_audit);
 
 app.get("/clock", require_auth, get_clock);
 // a test tool, off unless asked for
