@@ -10,6 +10,9 @@ docker compose up --build
 curl http://127.0.0.1:4000/health
 ```
 
+With Make: `make dev` (or `make up` for the background), `make dev-down`, `make logs`, `make db-shell-dev`.
+Run `make` on its own to list every command.
+
 ## Demo users (password `demo1234`)
 
 | User | Role |
