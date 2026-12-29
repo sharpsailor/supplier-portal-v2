@@ -45,4 +45,23 @@ The font (Figtree) ships with the app. Emails set their own colours inline, usin
 Pages refresh every 5 seconds, so another person's step appears without a reload.
 Candidate and blocked suppliers are shown but cannot be ticked; the API refuses them too.
 
-Built so far: sign-in and the RFQ screens. Code: `web/src`.
+## Upload and quote (on the RFQ page)
+
+```mermaid
+sequenceDiagram
+    actor S as Supplier
+    participant W as Web app
+    participant A as API
+    W->>A: open the live status stream
+    S->>W: choose a workbook
+    W->>A: POST /api/rfqs/:id/files
+    A-->>W: event: Received, then Processing, then Processed or Failed
+    S->>W: unit price, Submit quote
+    W->>A: POST /api/rfqs/:id/quotes (a new version each time)
+```
+
+The stream is read with `fetch`, because the browser's `EventSource` cannot send the sign-in. It reconnects by itself.
+If the document service is down the supplier sees Received with "Your file is safe. Processing is delayed."
+Buyer and manager see every company's files and quote versions.
+
+Built so far: sign-in, the RFQ screens, upload and quoting. Code: `web/src`.

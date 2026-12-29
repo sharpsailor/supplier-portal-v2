@@ -1,7 +1,7 @@
 # Supplier portal
 
 A portal where a vehicle maker's buyers and their suppliers run requests for quotation.
-Work in progress: the backend API and the Python document service are built; the web app has sign-in, the RFQ screens for buyer and manager, and the supplier's invitations.
+Work in progress: the backend API and the Python document service are built; the web app has sign-in, the RFQ screens for buyer and manager, and the supplier's invitations, upload and quoting.
 
 One change from the plan: the API sends each workbook to the document service and receives the result,
 instead of the service reading a shared volume and calling back. The service then needs no sign-in of its own.
@@ -29,6 +29,11 @@ From the RFQ list to a sent RFQ, with the first part and USD already chosen:
 | 6 | Buyer | Send (on the list row) |
 
 Signing in is not counted. Inviting only some suppliers takes one click for each instead of click 2.
+
+## Confirming a quote: 3 clicks
+
+Supplier, from "My invitations": open the RFQ, click the price field, Submit quote.
+Attaching a workbook on the same page adds one click and the file choice.
 
 With Make: `make dev` (or `make up` for the background), `make dev-down`, `make logs`, `make db-shell-dev`.
 Run `make` on its own to list every command.

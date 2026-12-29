@@ -13,6 +13,8 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 import { api, type Role } from "./api";
+import { Quotes } from "./Quotes";
+import { Uploads } from "./Uploads";
 import { eligible, format_date, stages, StatusBadge, status_name, SupplierPicker, time_left, use_data, type Rfq, type RfqStatus } from "./rfq";
 
 // which button each role sees in each state; the API checks both again
@@ -41,6 +43,10 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
     }
     await reload();
   }
+
+  // only staff are told who is invited
+  const company_name =
+    role === "supplier" ? undefined : (company_id: string) => rfq?.invitations?.find((i) => i.company_id === company_id)?.name ?? "Removed supplier";
 
   const can_edit = role === "buyer" && (rfq?.status === "draft" || rfq?.status === "approved");
 
@@ -78,12 +84,7 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
             </Card>
 
             {role === "supplier" ? (
-              <Card padding={5}>
-                <VStack gap={2}>
-                  <Heading level={2}>Your quote</Heading>
-                  <Banner status="info" title="Uploading a workbook and quoting arrive on this page in the next step." />
-                </VStack>
-              </Card>
+              <Quotes rfq_id={id} currency={rfq.currency} can_quote={rfq.status === "open"} />
             ) : (
             <Card padding={5}>
               <VStack gap={3}>
@@ -120,6 +121,13 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
             </Card>
             )}
           </Grid>
+
+          {(rfq.status === "open" || rfq.status === "closed") && (
+            <>
+              <Uploads rfq_id={id} can_upload={role === "supplier" && rfq.status === "open"} company_name={company_name} />
+              {role !== "supplier" && <Quotes rfq_id={id} currency={rfq.currency} can_quote={false} company_name={company_name} />}
+            </>
+          )}
         </>
       )}
     </VStack>

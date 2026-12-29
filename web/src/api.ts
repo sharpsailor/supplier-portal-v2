@@ -44,3 +44,65 @@ export async function sign_in(email: string, password: string, role: Role): Prom
   sessionStorage.setItem(key, token);
   return user;
 }
+
+const auth_header = (): Record<string, string> => ({ Authorization: `Bearer ${sessionStorage.getItem(key)}` });
+
+/** The body is the file itself. */
+export async function upload(path: string, file: File) {
+  const res = await fetch(`/api${path}?name=${encodeURIComponent(file.name)}`, {
+    method: "POST",
+    headers: { ...auth_header(), "Content-Type": "application/octet-stream" },
+    body: file,
+  }).catch(() => {
+    throw new ApiError(0, "The upload did not reach the server. Try again.");
+  });
+  if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? "The upload was refused");
+}
+
+/** Files are only served to a signed-in user, so they cannot be a plain link. */
+export async function download(path: string, name: string) {
+  const res = await fetch(`/api${path}`, { headers: auth_header() });
+  if (!res.ok) throw new ApiError(res.status, "The file could not be downloaded");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+/**
+ * Server-Sent Events, read with fetch because EventSource cannot send the sign-in.
+ * Reconnects by itself until the returned function is called.
+ */
+export function listen<T>(path: string, on_data: (data: T) => void, on_connected: (live: boolean) => void) {
+  const stop = new AbortController();
+  (async () => {
+    while (!stop.signal.aborted) {
+      try {
+        const res = await fetch(`/api${path}`, { headers: auth_header(), signal: stop.signal });
+        if (res.status === 401) {
+          sign_out();
+          return location.reload();
+        }
+        if (!res.ok || !res.body) throw new Error();
+        on_connected(true);
+        let text = "";
+        for await (const chunk of res.body.pipeThrough(new TextDecoderStream()) as unknown as AsyncIterable<string>) {
+          text += chunk;
+          const events = text.split("\n\n");
+          text = events.pop()!; // the last part may still be arriving
+          for (const event of events) {
+            const data = event.split("\n").find((line) => line.startsWith("data: "));
+            if (data) on_data(JSON.parse(data.slice(6)));
+          }
+        }
+      } catch {
+        // dropped: try again below
+      }
+      if (stop.signal.aborted) return;
+      on_connected(false);
+      await new Promise((done) => setTimeout(done, 3000));
+    }
+  })();
+  return () => stop.abort();
+}
