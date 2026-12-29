@@ -50,13 +50,15 @@ flowchart LR
 | A supplier sees only their company's files and comments | `access.ts` `own_records` | `isolation.test.ts` |
 | Uploads only while the RFQ is open and the company not blocked | `access.ts` `require_can_submit` | `isolation.test.ts` |
 | A saved upload is always queued | `upload_service.ts` | `isolation.test.ts` |
+| Reminder 24 hours before, only to companies with no quote | `scheduler.ts` | `deadline.test.ts` |
+| An RFQ closes at its deadline, with an audit entry | `scheduler.ts` | `deadline.test.ts` |
+| A mail that cannot be sent is kept and retried | `mail.ts` | `deadline.test.ts` |
 
 ## Not built yet
 
 | Rule | Step |
 | --- | --- |
 | Processing uploaded workbooks, retries, admin retry | C2 |
-| Reminder, closing at the deadline, simulated clock | 6 |
 | Manager reads and verifies the audit log | 7 |
 | Workbook checks and buyer corrections | C2 |
 

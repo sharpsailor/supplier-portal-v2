@@ -10,3 +10,4 @@
 | [supplier-states.md](supplier-states.md) | The four supplier states, changing them, and its audit entry |
 | [rfq.md](rfq.md) | Creating, approving and sending an RFQ, and quote versions |
 | [uploads.md](uploads.md) | File uploads, live status, comments and supplier privacy |
+| [deadlines.md](deadlines.md) | Closing, reminders, emails and moving the clock |

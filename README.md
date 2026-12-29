@@ -13,6 +13,9 @@ curl http://127.0.0.1:4000/health
 With Make: `make dev` (or `make up` for the background), `make dev-down`, `make logs`, `make db-shell-dev`.
 Run `make` on its own to list every command.
 
+Mail sent by the system is shown at http://127.0.0.1:8025 (nothing leaves your machine).
+To test deadlines without waiting, see [docs/deadlines.md](docs/deadlines.md).
+
 ## Demo users (password `demo1234`)
 
 | User | Role |
