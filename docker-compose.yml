@@ -1,0 +1,30 @@
+services:
+  mongo:
+    image: mongo:7
+    # a replica set is needed for transactions; one node is enough here
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      # this machine only, for viewing data in Compass; 27018 avoids clashing with a local MongoDB
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      # first run creates the replica set; healthy only once this node is primary
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}) } if (!db.hello().isWritablePrimary) quit(1)"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+  api:
+    build: ./api
+    environment:
+      MONGO_URL: mongodb://mongo:27017/supplier_portal?replicaSet=rs0
+      # demo password for the seeded users, local use only
+      SEED_PASSWORD: ${SEED_PASSWORD:-demo1234}
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo_data:
