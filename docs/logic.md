@@ -72,3 +72,11 @@ flowchart LR
 - A user of a blocked company can still sign in.
 - A rejected bid list returns to draft.
 - A blocked supplier can read but cannot quote, upload or comment.
+
+## Comments on the 3D model
+
+- Each supplier company has its own thread. The buyer and the supplier can write; the manager can only read.
+- Only the writer can edit or delete a comment. Anyone else is told it does not exist. A blocked supplier can do neither.
+- Editing changes the text, not the pin. The comment is marked as edited.
+- Deleting hides the comment from everyone but keeps the record.
+- Every edit and delete is written to the audit log in the same transaction. An edit keeps the old and new wording.

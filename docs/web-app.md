@@ -96,3 +96,28 @@ sequenceDiagram
 - **Suppliers:** each row offers only the moves the state machine allows (the API sends them), then Save.
 - **Failed uploads:** files that could not be read, with the reason and Retry.
 - **Audit log:** newest first, 50 a page, filtered by kind, with Verify to check the hash chain.
+
+## 3D viewer and comments
+
+`web/src/Scene.tsx` draws the model; `web/src/Model3D.tsx` loads it and holds the comment thread. Both are downloaded only when an RFQ is opened.
+
+- The model comes from `GET /rfqs/:id/model`, so only someone who can see the RFQ gets it. A progress bar shows the download.
+- A pin is stored as **part name + point in that part's own coordinates**, so it stays on its spot however the camera moves.
+- The canvas is memoised and drawn on demand: refreshing comments or upload status does not redraw it.
+- If the computer cannot show 3D, only this card says so; the rest of the page works.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Web
+    participant API
+    participant DB as MongoDB
+    Web->>API: GET /rfqs/:id/model
+    Web->>API: GET /rfqs/:id/comments (staff add ?company_id=)
+    User->>Web: click the surface, type, Add comment
+    Web->>API: POST /rfqs/:id/comments (node_name, position, text)
+    API->>DB: comment in that supplier's thread
+    Web->>API: PUT or DELETE /rfqs/:id/comments/:comment_id (writer only, audited)
+    User->>Web: click a comment
+    Web->>Web: camera turns to its pin
+```
