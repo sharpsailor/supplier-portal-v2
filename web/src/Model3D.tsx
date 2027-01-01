@@ -82,6 +82,7 @@ export default function Model3D({ rfq, role }: { rfq: Rfq; role: Role }) {
     set_selected(id);
     set_focus((n) => n + 1);
   }, []);
+  const close = useCallback(() => set_selected(undefined), []);
   // a dot turns the model to its spot and opens the comment; a second click only closes it
   const toggle = useCallback((id: string) => (id === selected ? set_selected(undefined) : select(id)), [selected, select]);
 
@@ -157,6 +158,7 @@ export default function Model3D({ rfq, role }: { rfq: Rfq; role: Role }) {
                     measure={measure}
                     on_pick={can_add ? pick : undefined}
                     on_select={toggle}
+                    on_close={close}
                     on_edit={edit}
                     on_delete={remove}
                     on_ready={ready}

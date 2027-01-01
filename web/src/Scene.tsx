@@ -32,6 +32,8 @@ type Props = {
   measure: number;
   on_pick?: (anchor: Anchor) => void;
   on_select: (id: string) => void;
+  /** a click in the view that is not on a dot */
+  on_close: () => void;
   on_edit: (id: string) => void;
   on_delete: (id: string) => void;
   on_ready: () => void;
@@ -44,7 +46,7 @@ function world_of(model: THREE.Group, anchor: Anchor) {
   return node ? node.localToWorld(new THREE.Vector3(...anchor.position)) : null;
 }
 
-function Contents({ model, pins, selected, focus, fit, section, measure, on_pick, on_select, on_edit, on_delete, on_ready, on_fps }: Props) {
+function Contents({ model, pins, selected, focus, fit, section, measure, on_pick, on_select, on_close, on_edit, on_delete, on_ready, on_fps }: Props) {
   const { camera, gl, scene, invalidate } = useThree();
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
   const box = useMemo(() => {
@@ -110,7 +112,10 @@ function Contents({ model, pins, selected, focus, fit, section, measure, on_pick
     if (!point) return;
     if (controls) stop_glide(controls);
     const away = point.clone().sub(sphere.center).normalize();
-    move.current = { target: point, position: point.clone().addScaledVector(away, sphere.radius * 1.2) };
+    // the camera goes round to the pin's side, but keeps turning about the model's centre:
+    // turning about the pin itself left every later drag stuck on it
+    const distance = point.distanceTo(sphere.center) + sphere.radius * 1.2;
+    move.current = { target: sphere.center.clone(), position: sphere.center.clone().addScaledVector(away, distance) };
     invalidate();
     // only a new selection moves the camera, not a refreshed list of pins
   }, [focus]);
@@ -159,7 +164,10 @@ function Contents({ model, pins, selected, focus, fit, section, measure, on_pick
 
   function pick(event: ThreeEvent<MouseEvent>) {
     event.stopPropagation();
-    if (!on_pick || event.delta > 4) return; // a drag is a camera move, not a click
+    if (event.delta > 4) return; // a drag is a camera move, not a click
+    // with a comment open, a click only closes it
+    if (selected && selected !== "draft") return on_close();
+    if (!on_pick) return;
     // the nearest surface that has not been cut away
     const hit = event.intersections.find((i) => plane.distanceToPoint(i.point) >= 0);
     if (!hit) return;
@@ -205,7 +213,7 @@ function Contents({ model, pins, selected, focus, fit, section, measure, on_pick
  */
 export const Scene = memo(function Scene(props: Props) {
   return (
-    <Canvas frameloop="demand" dpr={[1, 2]} performance={{ min: 0.5 }} gl={{ localClippingEnabled: true, antialias: true }}>
+    <Canvas onPointerMissed={props.on_close} frameloop="demand" dpr={[1, 2]} performance={{ min: 0.5 }} gl={{ localClippingEnabled: true, antialias: true }}>
       <Contents {...props} />
       <OrbitControls makeDefault regress />
       <AdaptiveDpr />

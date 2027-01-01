@@ -137,7 +137,7 @@ test("manager sees a failed upload, retries, changes a supplier and verifies the
 });
 
 test("3D: a pin stays on its spot, and only its supplier and the maker see the comment", async () => {
-  test.slow(); // without a graphics card the 3D is drawn in software
+  test.setTimeout(420_000); // without a graphics card the 3D is drawn in software, slowly
   const { buyer, manager, supplier, bolt } = pages;
   await open_rfq(supplier, "RFQ-0001");
   await expect(supplier.getByTestId("model-stats")).toContainText("108,936 triangles");
@@ -205,6 +205,27 @@ test("3D: a pin stays on its spot, and only its supplier and the maker see the c
   await expect.poll(off_centre).toBeLessThan(15);
   await expect(supplier.getByRole("note")).toContainText("Wall looks thin here");
   await pin.click();
+
+  // the model still turns about its own centre: a drag carries the pin away from the middle
+  await supplier.waitForTimeout(1500);
+  const frame = (await canvas.boundingBox())!;
+  await supplier.mouse.move(frame.x + 100, frame.y + 100);
+  await supplier.mouse.down();
+  await supplier.mouse.move(frame.x + 400, frame.y + 160, { steps: 10 });
+  await supplier.mouse.up();
+  await expect.poll(off_centre).toBeGreaterThan(3); // about the pin itself it would stay at 0
+
+  // an open comment closes on a click anywhere in the view, and that click starts no new one
+  for (const x of [15, -60]) {
+    await pin.click();
+    await expect(supplier.getByRole("note")).toBeVisible();
+    await supplier.waitForTimeout(1500);
+    const size = (await canvas.boundingBox())!;
+    // first the empty corner, then just beside the dot, on the part
+    await canvas.click({ position: x > 0 ? { x, y: x } : { x: size.width / 2 + x, y: size.height / 2 } });
+    await expect(supplier.getByRole("note")).toHaveCount(0);
+    await expect(supplier.getByRole("textbox", { name: "Comment" })).toHaveCount(0);
+  }
 
   await supplier.getByLabel("Section").selectOption("x");
   await supplier.getByLabel("Where to cut").fill("40");
