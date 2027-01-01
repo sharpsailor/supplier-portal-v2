@@ -2,11 +2,11 @@ import type { ClientSession, Types } from "mongoose";
 import nodemailer from "nodemailer";
 import { eligible } from "./access";
 import { render, type MailKind, type Rendered } from "./mail_templates";
-import { Company, Job, Part, Quote, Rfq, User } from "./models";
+import { Company, Job, Part, Quote, Rfq, StoredFile, User } from "./models";
 
 // The mail service. Mail is queued as a job and sent later, so a mail server that is down never blocks or loses anything.
 
-type Mail = { kind: MailKind; rfq_id: Types.ObjectId; company_id?: Types.ObjectId };
+type Mail = { kind: MailKind; rfq_id: Types.ObjectId; company_id?: Types.ObjectId; file_id?: Types.ObjectId };
 export type Send = (message: Rendered & { to: string[] }) => Promise<unknown>;
 
 const max_attempts = 10;
@@ -31,6 +31,16 @@ async function compose(mail: Mail) {
     if (rfq.status !== "awaiting_approval") return null;
     const managers = await User.find({ role: "manager" });
     return { to: managers.map((u) => u.email), ...render(mail.kind, details) };
+  }
+
+  if (mail.kind === "upload_failed") {
+    // not sent if someone has already retried it
+    if (!(await Job.exists({ key: `extract:${mail.file_id}`, status: "failed" }))) return null;
+    const file = await StoredFile.findById(mail.file_id);
+    const supplier = file && (await Company.findById(file.company_id));
+    if (!file || !supplier) return null;
+    const managers = await User.find({ role: "manager" });
+    return { to: managers.map((u) => u.email), ...render(mail.kind, { ...details, company: supplier.name, file: file.original_name }) };
   }
 
   // one mail per company: suppliers never see each other in an address line

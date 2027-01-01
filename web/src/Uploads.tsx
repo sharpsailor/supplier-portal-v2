@@ -4,6 +4,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { FileInput } from "@astryxdesign/core/FileInput";
 import { Heading } from "@astryxdesign/core/Heading";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Table, type TableColumn } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -31,17 +32,17 @@ const badges = {
 export function Uploads({ rfq_id, can_upload, company_name }: { rfq_id: string; can_upload: boolean; company_name?: (id: string) => string }) {
   const [files, set_files] = useState<Upload[]>();
   const [live, set_live] = useState(true);
-  const [sending, set_sending] = useState(false);
+  const [sent, set_sent] = useState<number>(); // percent, while a file is going up
   const [error, set_error] = useState("");
 
   // the server pushes the list each time it changes
   useEffect(() => listen<Upload[]>(`/rfqs/${rfq_id}/files/events`, set_files, set_live), [rfq_id]);
 
   async function send(file: File) {
-    set_sending(true);
+    set_sent(0);
     set_error("");
-    await upload(`/rfqs/${rfq_id}/files`, file).catch((e: Error) => set_error(e.message));
-    set_sending(false);
+    await upload(`/rfqs/${rfq_id}/files`, file, set_sent).catch((e: Error) => set_error(e.message));
+    set_sent(undefined);
   }
 
   const columns: TableColumn<Upload>[] = [
@@ -78,11 +79,12 @@ export function Uploads({ rfq_id, can_upload, company_name }: { rfq_id: string; 
             description="The upload starts as soon as you choose the file. .xlsx, up to 30 MB."
             accept=".xlsx"
             maxSize={30 * 1024 * 1024}
-            isLoading={sending}
+            isLoading={sent !== undefined}
             value={null}
             onChange={(file) => file && !Array.isArray(file) && send(file)}
           />
         )}
+        {sent !== undefined && <ProgressBar label={sent < 100 ? `Uploading: ${sent}%` : "Saving the file…"} value={sent} max={100} />}
         {error && <Banner status="error" title={error} />}
         {!live && <Banner status="warning" title="Live updates lost. Reconnecting…" />}
         {files && (files.length ? <Table data={files} idKey="_id" columns={columns} /> : <Text color="secondary">No files yet.</Text>)}

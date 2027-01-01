@@ -6,6 +6,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app";
 import { NotReached, Unreadable, type DocService } from "../src/doc_service";
+import { send_due_mail } from "../src/mail_service";
 import { AuditLog, Company, Job, Part, Quote, Rfq } from "../src/models";
 import { seed } from "../src/seed";
 import { process_uploads, recover_interrupted } from "../src/worker";
@@ -115,6 +116,33 @@ describe("processing uploads", () => {
     await call("manager", "post", `/jobs/${failed[0]._id}/retry`);
     await process_uploads(working);
     expect((await job()).status).toBe("done");
+  });
+
+  it("mails the manager once, only when the last attempt fails", async () => {
+    const mails: { to: string[]; subject: string; text: string }[] = [];
+    const inbox = async () => {
+      await send_due_mail(async (m) => void mails.push(m));
+      return mails.filter((m) => m.subject.includes("could not be processed"));
+    };
+    for (let i = 0; i < 3; i++) {
+      expect(await inbox()).toHaveLength(0);
+      await due_now();
+      await process_uploads(failing(new Error("boom")));
+    }
+    await process_uploads(working);
+    const [mail, ...more] = await inbox();
+    expect(more).toHaveLength(0);
+    expect(mail.to).toEqual(["manager@maker.example.com"]);
+    expect(mail.text).toContain("Supplier: Acme Brakes\nFile: cost.xlsx");
+  });
+
+  it("mails the manager when a restart cut off the last attempt, but not for an unreadable file", async () => {
+    const queued = () => Job.countDocuments({ type: "mail", "payload.kind": "upload_failed" });
+    await process_uploads(failing(new Unreadable("No cost breakdown table found")));
+    expect(await queued()).toBe(0);
+    await Job.updateMany({ type: "extract_workbook" }, { status: "processing", attempts: 3 });
+    await recover_interrupted();
+    expect(await queued()).toBe(1);
   });
 
   it("does not retry a file that cannot be read, and says why", async () => {

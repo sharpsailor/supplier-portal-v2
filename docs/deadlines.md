@@ -21,6 +21,7 @@ flowchart TD
 | --- | --- | --- |
 | Bid list needs approval | Managers | Buyer submits |
 | Request for quotation | Each invited company, one mail each | Buyer sends |
+| Upload failed | Managers | A workbook fails its third attempt |
 | Less than 24 hours left | Invited companies with no quote | By the loop |
 
 The service is `mail_service.ts`; each design is an HTML file in `api/email_templates` with `{{placeholders}}`, filled by `mail_templates.ts`.

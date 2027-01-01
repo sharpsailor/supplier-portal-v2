@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import mongoose, { type QueryFilter } from "mongoose";
 import { write_audit } from "./audit";
 import { doc_service, NotReached, Unreadable, type DocService } from "./doc_service";
+import { queue_mail } from "./mail_service";
 import { Job, Part, Rfq, StoredFile } from "./models";
 
 // Sends waiting uploads to the document service.
@@ -21,6 +22,15 @@ async function process_one(file_id: unknown, service: DocService) {
 
   const content = await readFile(join(resolve(process.env.FILE_DIR ?? "/data/files"), file.path));
   return { file, result: await service.extract(content, rfq.currency, part.part_number) };
+}
+
+/** The last attempt failed: the job is marked failed and the manager is told. */
+async function give_up(job: InstanceType<typeof Job>) {
+  const file = await StoredFile.findById(job.payload.file_id);
+  // queued first: a stop in between leaves the job to be recovered, and the key stops a second mail
+  if (file) await queue_mail(`upload_failed:${job._id}:${job.run_at.getTime()}`, { kind: "upload_failed", rfq_id: file.rfq_id, file_id: file._id });
+  job.set({ status: "failed", error: "The file could not be processed" });
+  await job.save();
 }
 
 export async function process_uploads(service: DocService = doc_service) {
@@ -52,7 +62,8 @@ export async function process_uploads(service: DocService = doc_service) {
         job.set({ status: "pending", attempts: job.attempts - 1, run_at: new Date(Date.now() + 5_000) });
       } else if (job.attempts >= max_attempts) {
         // includes a file that crashes or stalls the service every time
-        job.set({ status: "failed", error: "The file could not be processed" });
+        await give_up(job);
+        continue;
       } else {
         job.set({ status: "pending", run_at: new Date(Date.now() + job.attempts * 30_000) });
       }
@@ -64,7 +75,7 @@ export async function process_uploads(service: DocService = doc_service) {
 /** Work cut off by a restart is picked up again, unless it has used up its attempts. */
 export async function recover_interrupted() {
   const cut_off: QueryFilter<any> = { type: "extract_workbook", status: "processing" };
-  await Job.updateMany({ ...cut_off, attempts: { $gte: max_attempts } }, { status: "failed", error: "The file could not be processed" });
+  for (const job of await Job.find({ ...cut_off, attempts: { $gte: max_attempts } })) await give_up(job);
   await Job.updateMany(cut_off, { status: "pending" });
 }
 

@@ -35,7 +35,7 @@ sequenceDiagram
 
 Only the server needs to push. It is plain HTTP and simpler than WebSocket.
 The browser's `EventSource` cannot send the sign-in header, so the screen reads the stream with `fetch`.
-The bytes-uploaded progress bar is separate: the browser measures that itself.
+The bytes-uploaded progress bar is separate: the browser measures that itself, using `XMLHttpRequest` because `fetch` cannot report it.
 Each read reloads the user, the stream ends when the sign-in expires, and one user can hold 5 streams.
 
 ## Privacy

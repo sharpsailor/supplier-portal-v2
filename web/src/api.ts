@@ -47,16 +47,27 @@ export async function sign_in(email: string, password: string, role: Role): Prom
 
 const auth_header = (): Record<string, string> => ({ Authorization: `Bearer ${sessionStorage.getItem(key)}` });
 
-/** The body is the file itself. */
-export async function upload(path: string, file: File) {
-  const res = await fetch(`/api${path}?name=${encodeURIComponent(file.name)}`, {
-    method: "POST",
-    headers: { ...auth_header(), "Content-Type": "application/octet-stream" },
-    body: file,
-  }).catch(() => {
-    throw new ApiError(0, "The upload did not reach the server. Try again.");
+/** The body is the file itself. XMLHttpRequest, because fetch cannot report how much has been sent. */
+export function upload(path: string, file: File, on_progress: (percent: number) => void) {
+  return new Promise<void>((done, failed) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", `/api${path}?name=${encodeURIComponent(file.name)}`);
+    for (const [name, value] of Object.entries(auth_header())) request.setRequestHeader(name, value);
+    request.setRequestHeader("Content-Type", "application/octet-stream");
+    request.upload.onprogress = (e) => e.lengthComputable && on_progress(Math.round((e.loaded / e.total) * 100));
+    request.onerror = () => failed(new ApiError(0, "The upload did not reach the server. Try again."));
+    request.onload = () => {
+      if (request.status < 300) return done();
+      let message = "The upload was refused";
+      try {
+        message = JSON.parse(request.responseText).error ?? message;
+      } catch {
+        // not JSON, such as a proxy's error page
+      }
+      failed(new ApiError(request.status, message));
+    };
+    request.send(file);
   });
-  if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? "The upload was refused");
 }
 
 /** Files are only served to a signed-in user, so they cannot be a plain link. */

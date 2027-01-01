@@ -116,7 +116,15 @@ test("buyer compares and corrects a flagged figure; the other supplier sees noth
 test("manager sees a failed upload, retries, changes a supplier and verifies the audit log", async () => {
   const { supplier, manager } = pages;
   await open_rfq(supplier, "RFQ-0001");
-  await upload(supplier, { name: "broken.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("PK not a workbook") });
+  // a large file on a slow link shows how much has gone up
+  const link = await supplier.context().newCDPSession(supplier);
+  const speed = (bytes: number) => link.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: bytes });
+  await speed(750_000);
+  const buffer = Buffer.alloc(3_000_000);
+  buffer.write("PK not a workbook");
+  await upload(supplier, { name: "broken.xlsx", mimeType: "application/octet-stream", buffer });
+  await expect(supplier.getByText(/Uploading: [1-9]\d?%/)).toBeVisible();
+  await speed(-1);
   await expect(supplier.getByText("Failed", { exact: true })).toBeVisible();
 
   await manager.goto("/#/uploads");

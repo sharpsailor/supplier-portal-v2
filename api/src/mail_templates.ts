@@ -3,13 +3,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import Handlebars from "handlebars";
 
-export type MailDetails = { number: string; part: string; currency: string; deadline?: Date | null };
+export type MailDetails = { number: string; part: string; currency: string; deadline?: Date | null; company?: string; file?: string };
 export type Rendered = { subject: string; text: string; html: string };
 
 const templates = {
   approval_needed: { subject: "bid list needs your approval", summary: "A bid list is waiting for your approval or rejection." },
   rfq_sent: { subject: "request for quotation", summary: "You are invited to quote. Sign in and submit before the deadline." },
   reminder: { subject: "less than 24 hours left", summary: "We have no quote from your company yet. Submit it now." },
+  upload_failed: { subject: "an upload could not be processed", summary: "An uploaded workbook failed three times. The file is safe. Retry it under Failed uploads." },
 };
 export type MailKind = keyof typeof templates;
 
@@ -32,6 +33,7 @@ export function render(kind: MailKind, details: MailDetails, portal_url = proces
     "",
     `RFQ: ${values.number}`,
     `Part: ${values.part}`,
+    ...(values.company ? [`Supplier: ${values.company}`, `File: ${values.file}`] : []),
     `Currency: ${values.currency}`,
     ...(values.deadline ? [`Closes: ${values.deadline}`] : []),
   ].join("\n");

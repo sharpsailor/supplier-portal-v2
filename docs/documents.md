@@ -28,6 +28,7 @@ stateDiagram-v2
     failed --> pending : manager retries
 ```
 
+When a job fails after three attempts, the manager is mailed. An unreadable file sends no mail: the supplier sees the reason.
 While the service is down nothing is claimed, so no attempts are used. An attempt is given back only if the file never reached the service, so a file that crashes it fails after 3. The supplier sees `received` with `delayed: true`.
 
 ## How a field is read
