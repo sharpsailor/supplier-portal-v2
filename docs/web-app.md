@@ -88,3 +88,11 @@ sequenceDiagram
     API->>DB: correction beside the read value + audit entry (one transaction)
     API-->>Web: updated rows
 ```
+
+## Manager screens
+
+`web/src/Manager.tsx`, in the manager's side menu.
+
+- **Suppliers:** each row offers only the moves the state machine allows (the API sends them), then Save.
+- **Failed uploads:** files that could not be read, with the reason and Retry.
+- **Audit log:** newest first, 50 a page, filtered by kind, with Verify to check the hash chain.

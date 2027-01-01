@@ -103,4 +103,11 @@ describe("changing a supplier's state", () => {
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(await AuditLog.countDocuments()).toBe(1);
   });
+
+  it("tells the screen which moves are open for each supplier", async () => {
+    const res = await request(app).get("/suppliers").set("Authorization", `Bearer ${await manager()}`);
+    const moves = Object.fromEntries(res.body.map((c: { name: string; moves: string[] }) => [c.name, c.moves]));
+    expect(moves["Cedar Castings"]).toEqual(["approved", "blocked"]);
+    expect(moves["Delta Plastics"]).toEqual([]);
+  });
 });

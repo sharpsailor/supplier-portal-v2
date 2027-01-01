@@ -13,4 +13,5 @@
 | [deadlines.md](deadlines.md) | Closing, reminders, emails and moving the clock |
 | [documents.md](documents.md) | Reading workbooks, flags, retries and buyer corrections |
 | [web-app.md](web-app.md) | The web app and sign-in |
+| [testing.md](testing.md) | How to run the API, document and browser tests |
 | [audit.md](audit.md) | The audit log, reading it and checking it was not changed |

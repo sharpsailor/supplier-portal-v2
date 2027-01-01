@@ -10,6 +10,7 @@ import { Company, Part } from "./models";
 import { download_file, list_files, stream_uploads, upload_file } from "./upload_routes";
 import { create_rfq, get_rfq, list_quotes, list_rfqs, rfq_action, set_bid_list, submit_quote } from "./rfq_routes";
 import { change_status } from "./supplier_routes";
+import { allowed_moves } from "./supplier_state";
 
 // the routes live here, apart from startup, so tests can use the app directly
 export const app = express();
@@ -28,7 +29,9 @@ app.get("/me", require_auth, (_req, res) => {
 });
 
 app.get("/suppliers", require_auth, require_role("buyer", "manager"), async (_req, res) => {
-  res.json(await Company.find({}, { name: 1, status: 1 }).sort({ name: 1 }));
+  const companies = await Company.find({}, { name: 1, status: 1 }).sort({ name: 1 });
+  // moves: where each one may go next, so the screen offers nothing the state machine refuses
+  res.json(companies.map(({ _id, name, status }) => ({ _id, name, status, moves: allowed_moves[status] })));
 });
 
 app.patch("/suppliers/:id/status", require_auth, require_role("manager"), change_status);

@@ -5,7 +5,7 @@ import { write_audit } from "./audit";
 import { now } from "./clock";
 import { HttpError } from "./http_error";
 import { parse } from "./input";
-import { Job, StoredFile } from "./models";
+import { Company, Job, Rfq, StoredFile } from "./models";
 
 const numbers = ["material", "process", "overhead", "tooling", "logistics", "margin", "total_unit_price"] as const;
 const amount = z.number().nonnegative().finite();
@@ -56,8 +56,21 @@ export const correct_field: RequestHandler = async (req, res) => {
 export const list_failed_jobs: RequestHandler = async (_req, res) => {
   const jobs = await Job.find({ type: "extract_workbook", status: "failed" });
   const files = await StoredFile.find({ _id: { $in: jobs.map((job) => job.payload.file_id) } });
-  const names = new Map(files.map((file) => [String(file._id), file.original_name]));
-  res.json(jobs.map((job) => ({ _id: job._id, file: names.get(String(job.payload.file_id)), attempts: job.attempts, error: job.error })));
+  const companies = await Company.find({ _id: { $in: files.map((f) => f.company_id) } });
+  const rfqs = await Rfq.find({ _id: { $in: files.map((f) => f.rfq_id) } });
+  res.json(
+    jobs.map((job) => {
+      const file = files.find((f) => String(f._id) === String(job.payload.file_id));
+      return {
+        _id: job._id,
+        file: file?.original_name,
+        company: companies.find((c) => String(c._id) === String(file?.company_id))?.name,
+        rfq: rfqs.find((r) => String(r._id) === String(file?.rfq_id))?.number,
+        attempts: job.attempts,
+        error: job.error,
+      };
+    }),
+  );
 };
 
 export const retry_job: RequestHandler = async (req, res) => {

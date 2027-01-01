@@ -110,7 +110,7 @@ describe("processing uploads", () => {
     }
     expect((await job()).status).toBe("failed");
     const failed = (await call("manager", "get", "/jobs/failed")).body;
-    expect(failed).toMatchObject([{ file: "cost.xlsx", attempts: 3 }]);
+    expect(failed).toMatchObject([{ file: "cost.xlsx", company: "Acme Brakes", rfq: "RFQ-0001", attempts: 3 }]);
     expect((await call("buyer", "post", `/jobs/${failed[0]._id}/retry`)).status).toBe(403);
     await call("manager", "post", `/jobs/${failed[0]._id}/retry`);
     await process_uploads(working);

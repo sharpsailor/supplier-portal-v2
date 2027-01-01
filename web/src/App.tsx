@@ -1,9 +1,10 @@
 import { Center } from "@astryxdesign/core/Center";
 import { Spinner } from "@astryxdesign/core/Spinner";
-import { ClipboardList, FilePlus2, LogOut, Menu } from "lucide-react";
+import { Building2, ClipboardList, FilePlus2, FileWarning, LogOut, Menu, ScrollText } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, has_token, sign_out, type User } from "./api";
 import { Login } from "./Login";
+import { AuditLog, FailedUploads, Suppliers } from "./Manager";
 import { NewRfq } from "./NewRfq";
 import { RfqList } from "./RfqList";
 import { RfqPage } from "./RfqPage";
@@ -23,7 +24,7 @@ function use_hash() {
 export function App() {
   const [user, set_user] = useState<User | null>(null);
   const [loading, set_loading] = useState(has_token);
-  const [, , page] = use_hash().split("/"); // #/rfqs/<page>
+  const [, section = "rfqs", page] = use_hash().split("/"); // #/<section>/<page>
   // remembered, so the menu stays as it was left
   const [folded, set_folded] = useState(() => localStorage.getItem("menu_folded") === "true");
 
@@ -38,10 +39,19 @@ export function App() {
   if (loading) return <Center minHeight="100dvh"><Spinner size="lg" /></Center>;
   if (!user) return <Login on_sign_in={set_user} />;
 
-  // only pages that exist; more arrive with each step
+  const manager_pages = [
+    { section: "suppliers", label: "Suppliers", icon: Building2, Page: Suppliers },
+    { section: "uploads", label: "Failed uploads", icon: FileWarning, Page: FailedUploads },
+    { section: "audit", label: "Audit log", icon: ScrollText, Page: AuditLog },
+  ];
+  const ManagerPage = user.role === "manager" ? manager_pages.find((p) => p.section === section)?.Page : undefined;
+
   const links = [
-    { href: "#/rfqs", label: user.role === "supplier" ? "My invitations" : "Requests for quotation", icon: ClipboardList, on: page !== "new" },
+    { href: "#/rfqs", label: user.role === "supplier" ? "My invitations" : "Requests for quotation", icon: ClipboardList, on: !ManagerPage && page !== "new" },
     ...(user.role === "buyer" ? [{ href: "#/rfqs/new", label: "New RFQ", icon: FilePlus2, on: page === "new" }] : []),
+    ...(user.role === "manager"
+      ? manager_pages.map((p) => ({ href: `#/${p.section}`, label: p.label, icon: p.icon, on: section === p.section }))
+      : []),
   ];
 
   function fold() {
@@ -85,7 +95,9 @@ export function App() {
         </button>
       </aside>
       <main className="page">
-        {page === "new" && user.role === "buyer" ? (
+        {ManagerPage ? (
+          <ManagerPage />
+        ) : page === "new" && user.role === "buyer" ? (
           <NewRfq />
         ) : page ? (
           <RfqPage key={page} id={page} role={user.role} />
