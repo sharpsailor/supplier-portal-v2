@@ -120,7 +120,8 @@ export function AuditLog() {
               <option value="company">Suppliers</option>
               <option value="rfq">RFQs</option>
               <option value="quote">Quotes</option>
-              <option value="file">Corrections</option>
+              <option value="file">Files and corrections</option>
+              <option value="comment">Edited and deleted comments</option>
             </select>
             <Button label="Verify the log" clickAction={verify} />
           </HStack>

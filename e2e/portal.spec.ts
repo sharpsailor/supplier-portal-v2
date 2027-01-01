@@ -136,6 +136,155 @@ test("manager sees a failed upload, retries, changes a supplier and verifies the
   await expect(manager.getByText(/none changed or removed/)).toBeVisible();
 });
 
+test("3D: a pin stays on its spot, and only its supplier and the maker see the comment", async () => {
+  test.slow(); // without a graphics card the 3D is drawn in software
+  const { buyer, manager, supplier, bolt } = pages;
+  await open_rfq(supplier, "RFQ-0001");
+  await expect(supplier.getByTestId("model-stats")).toContainText("108,936 triangles");
+  await expect(supplier.getByTestId("model-stats")).toContainText("loaded in");
+
+  const canvas = supplier.locator(".viewer canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const box = (await canvas.boundingBox())!;
+  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await supplier.getByRole("textbox", { name: "Comment" }).fill("Wall looks thin here");
+  await button(supplier, "Add comment").click();
+  await expect(supplier.getByRole("button", { name: /^Wall looks thin here/ })).toBeVisible();
+
+  const pin = button(supplier, "Pin 1");
+  const where = async () => {
+    const at = (await pin.boundingBox())!;
+    const view = (await canvas.boundingBox())!;
+    return { x: at.x - view.x, y: at.y - view.y };
+  };
+  await button(supplier, "Fit to view").click();
+  await supplier.waitForTimeout(500);
+  const before = await where();
+
+  // turn the model: the pin moves with the surface, and comes back when the view does
+  const view = (await canvas.boundingBox())!;
+  await supplier.mouse.move(view.x + 100, view.y + 100);
+  await supplier.mouse.down();
+  await supplier.mouse.move(view.x + 400, view.y + 160, { steps: 10 });
+  await supplier.mouse.up();
+  await supplier.waitForTimeout(500);
+  const turned = await where();
+  expect(Math.hypot(turned.x - before.x, turned.y - before.y)).toBeGreaterThan(20);
+  await button(supplier, "Fit to view").click();
+  await supplier.waitForTimeout(500);
+  const back = await where();
+  expect(Math.hypot(back.x - before.x, back.y - before.y)).toBeLessThan(3);
+
+  // choosing the comment turns the camera to its pin, which ends up in the middle
+  await supplier.getByRole("button", { name: /^Wall looks thin here/ }).click();
+  await expect
+    .poll(async () => {
+      const at = await where();
+      const size = (await canvas.boundingBox())!;
+      return Math.hypot(at.x + 12 - size.width / 2, at.y + 12 - size.height / 2);
+    })
+    .toBeLessThan(15);
+
+  // the dot itself opens the comment on the model, and starts no new one
+  await pin.click();
+  await expect(supplier.getByRole("note")).toHaveCount(0); // it was open from the list
+  await pin.click();
+  await expect(supplier.getByRole("note")).toContainText("Wall looks thin here");
+  await expect(supplier.getByRole("textbox", { name: "Comment" })).toHaveCount(0);
+  await pin.click();
+
+  await supplier.getByLabel("Section").selectOption("x");
+  await supplier.getByLabel("Where to cut").fill("40");
+  await supplier.screenshot({ path: "test-results/section.png" });
+  await supplier.getByLabel("Section").selectOption("off");
+  await button(supplier, "Measure frame rate").click();
+  await expect(supplier.getByTestId("model-stats")).toContainText("frames a second");
+  console.log("viewer:", await supplier.getByTestId("model-stats").textContent());
+
+  // the buyer reads the thread and answers in it; the manager can only read
+  await open_rfq(buyer, "RFQ-0001");
+  await buyer.getByLabel("Thread with").selectOption({ label: "Acme Brakes" });
+  await expect(buyer.getByRole("button", { name: /^Wall looks thin here/ })).toBeVisible();
+  // a comment that was already there when the page opened has its dot too
+  await expect(button(buyer, "Pin 1")).toBeVisible();
+  await buyer.getByLabel("Thread with").selectOption({ label: "Bolt Co" });
+  await expect(buyer.getByText("No comments yet.")).toBeVisible();
+  await open_rfq(manager, "RFQ-0001");
+  await expect(manager.getByRole("button", { name: /^Wall looks thin here/ })).toBeVisible();
+  await expect(manager.getByText("Click a point on the model")).toHaveCount(0);
+
+  await open_rfq(bolt, "RFQ-0001");
+  await expect(bolt.getByText("No comments yet.")).toBeVisible();
+  await expect(bolt.getByText("Wall looks thin here")).toHaveCount(0);
+
+  // only the writer is offered Delete
+  await expect(buyer.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
+  await open_rfq(supplier, "RFQ-0001");
+  await button(supplier, "Edit comment: Wall looks thin here").click();
+  await supplier.getByRole("textbox", { name: "Edit comment" }).fill("Wall is 2 mm here");
+  await button(supplier, "Save").click();
+  await expect(supplier.getByRole("button", { name: /^Wall is 2 mm here.*edited/ })).toBeVisible();
+
+  // the same from the dot on the model
+  await button(supplier, "Pin 1").click();
+  await expect(supplier.getByRole("note")).toContainText("Wall is 2 mm here");
+  for (const name of ["Edit", "Delete"]) {
+    const icon = supplier.getByRole("note").getByRole("button", { name });
+    await icon.hover();
+    expect(await icon.evaluate((el) => getComputedStyle(el, "::after").content)).toBe(`"${name}"`);
+  }
+  await supplier.getByRole("note").getByRole("button", { name: "Edit" }).click();
+  await expect(supplier.getByRole("textbox", { name: "Edit comment" })).toHaveValue("Wall is 2 mm here");
+  await button(supplier, "Cancel").click();
+
+  supplier.once("dialog", (dialog) => dialog.accept());
+  await button(supplier, "Delete comment: Wall is 2 mm here").click();
+  await expect(supplier.getByText("No comments yet.")).toBeVisible();
+});
+
+test("each part has its own model", async () => {
+  const { buyer } = pages;
+  await buyer.goto("/#/rfqs/new");
+  await buyer.getByRole("combobox", { name: "Part" }).click();
+  await buyer.getByRole("option", { name: "PART-002 Brake disc assembly" }).click();
+  await button(buyer, /draft/i).click();
+  await expect(buyer.getByRole("heading", { name: "RFQ-0003" })).toBeVisible();
+  await expect(buyer.getByText("PART-002 Brake disc assembly")).toBeVisible();
+  await expect(buyer.getByTestId("model-stats")).toContainText("loaded in");
+  await expect(buyer.getByTestId("model-stats")).not.toContainText("108,936");
+});
+
+test("without 3D graphics the rest of the page still works", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith("webgl") ? null : (original as any).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await sign_in(page, emails.buyer, "Buyer");
+  await open_rfq(page, "RFQ-0001");
+  await expect(page.getByText("This computer cannot show 3D")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Comparison" })).toBeVisible();
+});
+
+// last but one: moving the clock closes every RFQ above
+test("moving the clock sends the reminder, then closes the RFQ", async ({ request }) => {
+  const { supplier, manager } = pages;
+  await manager.goto("/#/rfqs");
+  const token = await manager.evaluate(() => sessionStorage.getItem("portal_token"));
+  const advance = (hours: number) => request.post("/api/clock/advance", { headers: { Authorization: `Bearer ${token}` }, data: { hours } });
+  const mails = async () => (await (await request.get("http://127.0.0.1:18025/api/v1/messages?limit=200")).json()).messages.map((m: { Subject: string }) => m.Subject);
+
+  expect((await advance(20 * 24 + 12)).ok()).toBe(true); // 12 hours before the deadline
+  await expect.poll(async () => (await mails()).filter((s: string) => /less than 24 hours left/i.test(s)).length, { timeout: 40_000 }).toBeGreaterThan(0);
+  expect((await advance(24)).ok()).toBe(true);
+
+  await open_rfq(supplier, "RFQ-0001");
+  await expect(supplier.getByText("Closed", { exact: true }).first()).toBeVisible();
+  await expect(supplier.locator('input[type="file"]')).toHaveCount(0);
+  await expect(button(supplier, /submit/i)).toHaveCount(0);
+});
+
 test("the menu folds, and signing out returns to sign in", async () => {
   const { bolt } = pages;
   await button(bolt, "Fold the menu").click();

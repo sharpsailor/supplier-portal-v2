@@ -11,12 +11,16 @@ import { Link } from "@astryxdesign/core/Link";
 import { Table } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { api, type Role } from "./api";
 import { Comparison } from "./Comparison";
 import { Quotes } from "./Quotes";
 import { Uploads } from "./Uploads";
 import { eligible, format_date, stages, StatusBadge, status_name, SupplierPicker, time_left, use_data, type Rfq, type RfqStatus } from "./rfq";
+
+// three.js is big, so it is only downloaded when an RFQ is opened
+const Model3D = lazy(() => import("./Model3D"));
 
 // which button each role sees in each state; the API checks both again
 const actions: Partial<Record<`${Role}:${RfqStatus}`, { action: string; label: string; primary?: boolean }[]>> = {
@@ -122,6 +126,12 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
             </Card>
             )}
           </Grid>
+
+          <ErrorBoundary message="The 3D viewer could not be loaded. Reload the page to try again.">
+            <Suspense fallback={<Text color="secondary">Loading the 3D viewer…</Text>}>
+              <Model3D rfq={rfq} role={role} />
+            </Suspense>
+          </ErrorBoundary>
 
           {(rfq.status === "open" || rfq.status === "closed") && (
             <>

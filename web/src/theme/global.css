@@ -57,3 +57,41 @@ body {
 .compare form button { margin-right: 4px; }
 
 select { padding: 6px 10px; font: inherit; font-size: 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-background-surface); color: inherit; }
+
+/* 3D model on the left, its comment thread on the right */
+.model { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+@media (max-width: 1000px) { .model { grid-template-columns: minmax(0, 1fr); } }
+.viewer { height: 480px; border: 1px solid var(--color-border); border-radius: var(--radius-container); overflow: hidden; background: radial-gradient(#fff, #dbe3ee); touch-action: none; }
+.viewer-loading { display: grid; align-content: center; height: 100%; padding: 0 15%; }
+.pin { width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / 40%); }
+.pin[aria-pressed="true"] { background: #d97706; transform: scale(1.25); }
+.thread { max-height: 300px; overflow: auto; margin: 0; padding: 0; }
+.thread li { display: flex; gap: 6px; margin-bottom: 4px; }
+.thread small { display: block; font-size: 12px; color: var(--color-text-secondary); }
+.thread { list-style: none; counter-reset: pin; }
+.thread li::before { counter-increment: pin; content: counter(pin); flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 8px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); font-size: 12px; font-weight: 700; }
+.new-comment { display: grid; gap: 8px; }
+.new-comment textarea { padding: 8px; font: inherit; font-size: 14px; border: 1px solid var(--color-border); border-radius: 8px; resize: vertical; }
+
+/* the comment opened from its pin */
+.pin-holder { position: relative; }
+.bubble { position: absolute; top: 30px; left: 0; width: 220px; padding: 10px 12px; background: var(--color-background-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: 0 6px 20px rgb(0 0 0 / 18%); font-size: 13px; text-align: left; }
+.bubble p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.bubble small { display: block; font-size: 11px; color: var(--color-text-secondary); }
+
+/* icon buttons with their own tooltip */
+.actions { display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; }
+.icon-button { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+.icon-button:hover { background: rgb(0 0 0 / 6%); color: var(--color-accent); }
+.icon-button.danger:hover { color: #b91c1c; }
+.icon-button:hover::after, .icon-button:focus-visible::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; padding: 3px 8px; border-radius: 5px; background: #0f172a; color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 40; }
+
+/* one card per comment, with its icons in the top corner */
+.thread .new-comment { flex: 1; min-width: 0; }
+.comment { position: relative; flex: 1; min-width: 0; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-background-surface); }
+.comment:has(.comment-text[aria-pressed="true"]) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.comment-text { width: 100%; padding: 10px 12px; border: 0; background: none; font: inherit; font-size: 14px; text-align: left; color: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.comment-text:has(+ .actions) > span { display: block; padding-right: 60px; } /* room for the icons */
+.comment .actions { position: absolute; top: 4px; right: 4px; margin: 0; }
+/* in the list the tooltip opens down and inwards, or the scroll box would cut it off */
+.comment .icon-button:hover::after, .comment .icon-button:focus-visible::after { top: calc(100% + 4px); bottom: auto; left: auto; right: 0; translate: none; }

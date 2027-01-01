@@ -30,10 +30,15 @@ export async function seed(password: string) {
     for (const email of users) await add_user(email, "supplier", company!._id);
   }
 
-  await Part.updateOne(
-    { part_number: "PART-001" },
-    // the model file itself is chosen with the 3D viewer (C3)
-    { $setOnInsert: { name: "Gearbox assembly", model_file: "part-001.glb" } },
-    { upsert: true },
-  );
+  // toy car: a CC0 sample; the rest are drawn by web/scripts/make_models.mjs (see api/models/README.md)
+  const parts = [
+    ["PART-001", "Toy car assembly", "toycar.glb"],
+    ["PART-002", "Brake disc assembly", "brake_disc.glb"],
+    ["PART-003", "Spur gear and shaft", "spur_gear.glb"],
+    ["PART-004", "Mounting bracket", "bracket.glb"],
+  ];
+  for (const [part_number, name, model_file] of parts) {
+    // $set, so a database made before a model was chosen gets it too
+    await Part.updateOne({ part_number }, { $set: { name, model_file } }, { upsert: true });
+  }
 }

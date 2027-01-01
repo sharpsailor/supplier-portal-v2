@@ -106,3 +106,18 @@ export function listen<T>(path: string, on_data: (data: T) => void, on_connected
   })();
   return () => stop.abort();
 }
+
+/** A large file, with how much of it has arrived, from 0 to 100. */
+export async function fetch_bytes(path: string, on_progress: (percent: number) => void, signal: AbortSignal) {
+  const res = await fetch(`/api${path}`, { headers: auth_header(), signal });
+  if (!res.ok || !res.body) throw new ApiError(res.status, (await res.json().catch(() => ({}))).error ?? "The download failed");
+  const total = Number(res.headers.get("X-File-Size"));
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let received = 0;
+  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array<ArrayBuffer>>) {
+    chunks.push(chunk);
+    received += chunk.length;
+    if (total) on_progress(Math.min(100, Math.round((received / total) * 100)));
+  }
+  return new Blob(chunks).arrayBuffer();
+}

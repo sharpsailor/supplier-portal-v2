@@ -117,6 +117,9 @@ export const Comment = model(
     text: { type: String, required: true },
     author_id: { type: Schema.Types.ObjectId, ref: "User", required: true },
     created_at: { type: Date, required: true },
+    edited_at: Date,
+    // hidden, not erased: the audit log says who removed it
+    deleted_at: Date,
   }),
 );
 

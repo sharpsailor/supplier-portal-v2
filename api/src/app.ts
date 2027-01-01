@@ -4,8 +4,9 @@ import { login, require_auth, require_role } from "./auth";
 import { list_audit, verify_audit } from "./audit_routes";
 import { get_clock, move_clock } from "./clock_routes";
 import { correct_field, get_extraction, list_failed_jobs, retry_job } from "./extraction_routes";
-import { add_comment, list_comments } from "./comment_routes";
+import { add_comment, delete_comment, edit_comment, list_comments } from "./comment_routes";
 import { HttpError } from "./http_error";
+import { get_model } from "./model_routes";
 import { Company, Part } from "./models";
 import { download_file, list_files, stream_uploads, upload_file } from "./upload_routes";
 import { create_rfq, get_rfq, list_quotes, list_rfqs, rfq_action, set_bid_list, submit_quote } from "./rfq_routes";
@@ -42,7 +43,7 @@ const supplier = require_role("supplier");
 const staff = require_role("buyer", "manager");
 
 app.get("/parts", require_auth, staff, async (_req, res) => {
-  res.json(await Part.find({}, { part_number: 1, name: 1 }));
+  res.json(await Part.find({}, { part_number: 1, name: 1 }).sort({ part_number: 1 }));
 });
 
 app.get("/rfqs", require_auth, list_rfqs);
@@ -62,8 +63,11 @@ app.post("/rfqs/:id/files", require_auth, supplier, workbook, upload_file);
 app.get("/rfqs/:id/files", require_auth, list_files);
 app.get("/rfqs/:id/files/events", require_auth, stream_uploads);
 app.get("/files/:id", require_auth, download_file);
+app.get("/rfqs/:id/model", require_auth, get_model);
 app.get("/rfqs/:id/comments", require_auth, list_comments);
 app.post("/rfqs/:id/comments", require_auth, require_role("buyer", "supplier"), add_comment);
+app.put("/rfqs/:id/comments/:comment_id", require_auth, require_role("buyer", "supplier"), edit_comment);
+app.delete("/rfqs/:id/comments/:comment_id", require_auth, require_role("buyer", "supplier"), delete_comment);
 
 // read only: there is no route that edits or deletes an entry
 app.get("/audit", require_auth, manager, list_audit);

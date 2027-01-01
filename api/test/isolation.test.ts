@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import mongoose from "mongoose";
@@ -12,7 +12,7 @@ const url =
   process.env.TEST_MONGO_URL ?? "mongodb://127.0.0.1:27018/supplier_portal_test?directConnection=true";
 
 const tokens: Record<string, string> = {};
-const call = (who: string, method: "get" | "post" | "patch", path: string) =>
+const call = (who: string, method: "get" | "post" | "put" | "patch" | "delete", path: string) =>
   request(app)[method](path).set("Authorization", `Bearer ${tokens[who]}`);
 const upload = (who: string, rfq: string, name = "cost.xlsx", body = "PK fake workbook") =>
   call(who, "post", `/rfqs/${rfq}/files?name=${encodeURIComponent(name)}`)
@@ -203,5 +203,92 @@ describe("upload status", () => {
     } finally {
       stream.close();
     }
+  });
+});
+
+describe("the part's 3D model and comment authors", () => {
+  it("serves the model to an invited supplier and to staff, and not without sign-in", async () => {
+    for (const who of ["bolt", "buyer", "manager"]) {
+      const res = await call(who, "get", `/rfqs/${rfq}/model`);
+      expect(res.status).toBe(200);
+      expect(Number(res.headers["x-file-size"])).toBeGreaterThan(1_000_000);
+    }
+    expect((await request(app).get(`/rfqs/${rfq}/model`)).status).toBe(401);
+  });
+
+  it("hides the model from a supplier who was not invited", async () => {
+    const part_id = (await Part.findOne())!.id;
+    const other = (await call("buyer", "post", "/rfqs").send({ part_id, currency: "USD", company_ids: [acme_id] })).body._id;
+    for (const step of [["buyer", "submit"], ["manager", "approve"], ["buyer", "send"]]) {
+      await call(step[0], "post", `/rfqs/${other}/${step[1]}`);
+    }
+    expect((await call("bolt", "get", `/rfqs/${other}/model`)).status).toBe(404);
+    expect((await call("priya", "get", `/rfqs/${other}/model`)).status).toBe(200);
+  });
+
+  it("names who wrote each comment without giving away anything else about them", async () => {
+    const [comment] = (await call("priya", "get", `/rfqs/${rfq}/comments`)).body;
+    expect(comment.author).toEqual({ name: "priya", role: "supplier" });
+    expect(Object.keys(comment.author).sort()).toEqual(["name", "role"]);
+  });
+});
+
+describe("seeded parts", () => {
+  it("each has a model file that is really there", async () => {
+    const parts = await Part.find();
+    expect(parts).toHaveLength(4);
+    for (const part of parts) {
+      const header = (await readFile(join("models", part.model_file))).subarray(0, 4).toString();
+      expect(header).toBe("glTF");
+    }
+  });
+});
+
+describe("removing a comment", () => {
+  let id: string;
+  const remove = (who: string) => call(who, "delete", `/rfqs/${rfq}/comments/${id}`);
+  const seen_by = async (who: string) =>
+    (await call(who, "get", `/rfqs/${rfq}/comments?company_id=${acme_id}`)).body.map((c: { _id: string }) => c._id);
+
+  beforeAll(async () => {
+    // earlier tests remove users and add comments, so this one brings its own
+    const priya = (await User.findOne({ email: "priya@acme.example.com" }).lean())!;
+    await User.create({ ...priya, _id: undefined, email: "meera@acme.example.com", name: "meera" });
+    const login = { email: "meera@acme.example.com", role: "supplier", password: "test-password" };
+    tokens.meera = (await request(app).post("/auth/login").send(login)).body.token;
+    id = (await call("priya", "post", `/rfqs/${rfq}/comments`).send(pin)).body._id;
+  });
+
+  const edit = (who: string, text: string) => call(who, "put", `/rfqs/${rfq}/comments/${id}`).send({ text });
+  const stored = async () => (await call("priya", "get", `/rfqs/${rfq}/comments`)).body.find((c: { _id: string }) => c._id === id);
+
+  it("can be edited by its writer only, keeping the old wording in the audit log", async () => {
+    for (const who of ["meera", "buyer"]) expect((await edit(who, "changed")).status).toBe(404);
+    expect((await edit("manager", "changed")).status).toBe(403);
+    expect((await edit("priya", "   ")).status).toBe(400);
+    expect((await stored()).text).toBe(pin.text);
+
+    expect((await edit("priya", "Wall is 2 mm")).status).toBe(200);
+    expect(await stored()).toMatchObject({ text: "Wall is 2 mm", position: pin.position });
+    expect((await stored()).edited_at).toBeDefined();
+    const [entry] = (await call("manager", "get", "/audit?entity=comment")).body;
+    expect(entry).toMatchObject({ who: "priya", action: "comment_edited", from: pin.text, to: "Wall is 2 mm" });
+  });
+
+  it("is refused to a colleague, the buyer, another company and the manager", async () => {
+    for (const who of ["meera", "buyer"]) expect((await remove(who)).status).toBe(404);
+    // Bolt is blocked by an earlier test, so it is turned away even sooner
+    expect([403, 404]).toContain((await remove("bolt")).status);
+    expect((await remove("manager")).status).toBe(403);
+    expect(await seen_by("priya")).toContain(id);
+  });
+
+  it("hides it for everyone when its writer removes it, and records who did", async () => {
+    expect((await remove("priya")).status).toBe(200);
+    for (const who of ["priya", "meera", "buyer"]) expect(await seen_by(who)).not.toContain(id);
+    expect((await remove("priya")).status).toBe(404);
+    const [entry] = (await call("manager", "get", "/audit?entity=comment")).body;
+    expect(entry).toMatchObject({ who: "priya", action: "comment_deleted" });
+    expect(entry.what).toMatch(/^RFQ-\d+ comment$/);
   });
 });
