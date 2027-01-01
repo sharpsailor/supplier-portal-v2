@@ -25,7 +25,10 @@ function hash_of({ seq, actor_id, action, entity, entity_id, from, to, at, prev_
  */
 export async function write_audit(session: ClientSession, change: Change) {
   const last = await AuditLog.findOne().sort({ seq: -1 }).session(session);
-  const entry = { seq: (last?.seq ?? 0) + 1, ...change, at: new Date(), prev_hash: last?.hash ?? "" };
+  // the database replaces broken characters, so do it first: the hash must cover what is stored
+  const stored = (value: string) => Buffer.from(value).toString();
+  const text = { from: stored(change.from), to: stored(change.to) };
+  const entry = { seq: (last?.seq ?? 0) + 1, ...change, ...text, at: new Date(), prev_hash: last?.hash ?? "" };
   await AuditLog.create([{ ...entry, hash: hash_of(entry) }], { session });
 }
 

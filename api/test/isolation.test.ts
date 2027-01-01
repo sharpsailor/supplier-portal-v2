@@ -275,6 +275,13 @@ describe("removing a comment", () => {
     expect(entry).toMatchObject({ who: "priya", action: "comment_edited", from: pin.text, to: "Wall is 2 mm" });
   });
 
+  it("keeps the audit log verifiable when a comment holds broken characters", async () => {
+    // half of a surrogate pair: the database cannot store it as sent
+    expect((await edit("priya", "broken \ud800 text")).status).toBe(200);
+    expect((await edit("priya", "Wall is 2 mm")).status).toBe(200);
+    expect((await call("manager", "get", "/audit/verify")).body.valid).toBe(true);
+  });
+
   it("is refused to a colleague, the buyer, another company and the manager", async () => {
     for (const who of ["meera", "buyer"]) expect((await remove(who)).status).toBe(404);
     // Bolt is blocked by an earlier test, so it is turned away even sooner
