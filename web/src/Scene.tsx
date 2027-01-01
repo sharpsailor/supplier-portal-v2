@@ -129,8 +129,14 @@ function Contents({ model, pins, selected, focus, fit, section, measure, on_pick
     }
     if (!controls) return;
     if (move.current) {
-      camera.position.lerp(move.current.position, 0.15);
+      // swing round the model: a straight line to the far side would pass through it
+      const offset = camera.position.clone().sub(controls.target);
+      const goal = move.current.position.clone().sub(move.current.target);
+      const turn = new THREE.Quaternion().setFromUnitVectors(offset.clone().normalize(), goal.clone().normalize());
+      offset.applyQuaternion(new THREE.Quaternion().slerp(turn, 0.15));
+      offset.setLength(THREE.MathUtils.lerp(offset.length(), goal.length(), 0.15));
       controls.target.lerp(move.current.target, 0.15);
+      camera.position.copy(controls.target).add(offset);
       controls.update();
       if (camera.position.distanceTo(move.current.position) < sphere.radius / 200) move.current = null;
       invalidate();

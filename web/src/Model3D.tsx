@@ -82,7 +82,8 @@ export default function Model3D({ rfq, role }: { rfq: Rfq; role: Role }) {
     set_selected(id);
     set_focus((n) => n + 1);
   }, []);
-  const toggle = useCallback((id: string) => set_selected((now) => (now === id ? undefined : id)), []);
+  // a dot turns the model to its spot and opens the comment; a second click only closes it
+  const toggle = useCallback((id: string) => (id === selected ? set_selected(undefined) : select(id)), [selected, select]);
 
   // the comment being rewritten, and its new wording
   const [editing, set_editing] = useState<{ id: string; text: string }>();

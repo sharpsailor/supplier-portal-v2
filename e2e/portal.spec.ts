@@ -193,6 +193,19 @@ test("3D: a pin stays on its spot, and only its supplier and the maker see the c
   await expect(supplier.getByRole("textbox", { name: "Comment" })).toHaveCount(0);
   await pin.click();
 
+  // from any other view, the dot turns the model to its spot
+  const off_centre = async () => {
+    const at = await where();
+    const size = (await canvas.boundingBox())!;
+    return Math.hypot(at.x + 12 - size.width / 2, at.y + 12 - size.height / 2);
+  };
+  await button(supplier, "Fit to view").click();
+  await supplier.waitForTimeout(500);
+  await pin.click();
+  await expect.poll(off_centre).toBeLessThan(15);
+  await expect(supplier.getByRole("note")).toContainText("Wall looks thin here");
+  await pin.click();
+
   await supplier.getByLabel("Section").selectOption("x");
   await supplier.getByLabel("Where to cut").fill("40");
   await supplier.screenshot({ path: "test-results/section.png" });

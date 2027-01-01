@@ -54,7 +54,7 @@ Signing in is not counted. Inviting only some suppliers takes one click for each
 
 ## 3D viewer
 
-Orbit, zoom, fit to view, section cut along three axes, comments pinned to the surface. Click a dot to read its comment; the writer can edit or delete it. Each supplier has its own thread.
+Orbit, zoom, fit to view, section cut along three axes, comments pinned to the surface. Click a dot to turn the model to it and read its comment; the writer can edit or delete it. Each supplier has its own thread.
 
 Parts: `PART-001` is the Khronos [Toy Car](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ToyCar) (CC0 1.0). The other three are drawn by `web/scripts/make_models.mjs`. See [api/models/README.md](api/models/README.md).
 
