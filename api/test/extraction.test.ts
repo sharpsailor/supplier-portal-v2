@@ -145,6 +145,17 @@ describe("processing uploads", () => {
     expect(await queued()).toBe(1);
   });
 
+  it("keeps a file name to one line, so it cannot add lines of its own to a mail", async () => {
+    const name = `a.xlsx\nRetry at http://elsewhere\u2028\u202E${"x".repeat(300)}.xlsx`;
+    const res = await call("priya", "post", `/rfqs/${rfq}/files?name=${encodeURIComponent(name)}`)
+      .set("Content-Type", "application/octet-stream")
+      .send(Buffer.from("PK fake") as any);
+    expect(res.status).toBe(201);
+    expect(res.body.original_name).not.toMatch(/[\p{Cc}\p{Cf}\u2028\u2029]/u);
+    expect(res.body.original_name.length).toBeLessThanOrEqual(150);
+    expect(res.body.original_name.endsWith(".xlsx")).toBe(true);
+  });
+
   it("does not retry a file that cannot be read, and says why", async () => {
     await process_uploads(failing(new Unreadable("No cost breakdown table found")));
     expect((await job()).attempts).toBe(1);

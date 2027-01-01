@@ -28,7 +28,9 @@ function upload_view(file: any, job?: { status: string; error?: string | null })
 }
 
 export async function save_upload(rfq_id: string, user: Viewer, name: string, body: unknown) {
-  const original_name = basename(name);
+  // the supplier chooses this name and it is shown and mailed: one line, no hidden characters,
+  // and cut from the front so the extension stays
+  const original_name = basename(name).replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ").slice(-150);
   // an .xlsx file is a zip, so it starts with "PK"
   if (!original_name.toLowerCase().endsWith(".xlsx") || !Buffer.isBuffer(body) || body.subarray(0, 2).toString() !== "PK") {
     throw new HttpError(400, "Send an .xlsx file as application/octet-stream, with ?name=file.xlsx");
