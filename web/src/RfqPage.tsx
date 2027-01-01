@@ -13,6 +13,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
 import { api, type Role } from "./api";
+import { Comparison } from "./Comparison";
 import { Quotes } from "./Quotes";
 import { Uploads } from "./Uploads";
 import { eligible, format_date, stages, StatusBadge, status_name, SupplierPicker, time_left, use_data, type Rfq, type RfqStatus } from "./rfq";
@@ -124,6 +125,7 @@ export function RfqPage({ id, role }: { id: string; role: Role }) {
 
           {(rfq.status === "open" || rfq.status === "closed") && (
             <>
+              {role !== "supplier" && <Comparison rfq={rfq} can_correct={role === "buyer"} />}
               <Uploads rfq_id={id} can_upload={role === "supplier" && rfq.status === "open"} company_name={company_name} />
               {role !== "supplier" && <Quotes rfq_id={id} currency={rfq.currency} can_quote={false} company_name={company_name} />}
             </>

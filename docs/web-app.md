@@ -65,3 +65,26 @@ If the document service is down the supplier sees Received with "Your file is sa
 Buyer and manager see every company's files and quote versions.
 
 Built so far: sign-in, the RFQ screens, upload and quoting. Code: `web/src`.
+
+## Comparison grid
+
+Buyer and manager see it on an open or closed RFQ (`web/src/Comparison.tsx`).
+
+- One column per invited supplier, from its latest processed workbook. A workbook with several rows gets one column per row.
+- The typed quote is the first row, and the lowest one is marked.
+- Doubtful figures are highlighted with the reason. The buyer clicks any figure to correct it in place; the value read from the file is kept.
+- The totals and currency checks run again on screen, so a correction clears or raises the flag.
+
+```mermaid
+sequenceDiagram
+    actor Buyer
+    participant Web
+    participant API
+    participant DB as MongoDB
+    Web->>API: GET /rfqs/:id/files and /quotes (every 5 seconds)
+    Web->>API: GET /files/:id/extraction (latest processed file per supplier)
+    Buyer->>Web: click a highlighted figure, type the value, Save
+    Web->>API: PUT /files/:id/corrections
+    API->>DB: correction beside the read value + audit entry (one transaction)
+    API-->>Web: updated rows
+```
